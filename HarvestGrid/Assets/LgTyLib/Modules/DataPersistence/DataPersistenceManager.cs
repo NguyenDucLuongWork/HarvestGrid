@@ -177,6 +177,7 @@ namespace LgTyLib.Modules.DataPersistence
             }
 
             activeSlot = slot;
+            RefreshPersistenceLists();
 
             foreach (var dp in dataPersistenceList)
                 dp.LoadGame(gameData);
@@ -184,6 +185,14 @@ namespace LgTyLib.Modules.DataPersistence
             Debug.Log($"Loaded {slot} successfully.");
             OnGameLoaded?.Invoke(slot);
         }
+
+        /// <summary>Reads a save slot from disk without mutating active state or firing load events.</summary>
+        public GameData PeekSave(SaveSlotId slot)
+        {
+            return fileDataHandler != null ? fileDataHandler.Load(slot) : null;
+        }
+
+        public bool HasCurrentPlayer => !string.IsNullOrWhiteSpace(currentPlayerId);
 
         private string currentPlayerId;
 
@@ -312,6 +321,7 @@ namespace LgTyLib.Modules.DataPersistence
         public void SaveGame(SaveSlotId slot)
         {
             gameData ??= new GameData();
+            RefreshPersistenceLists();
 
             Debug.Log($"Saving to {slot}...");
 
@@ -387,6 +397,12 @@ namespace LgTyLib.Modules.DataPersistence
         public UserData UserData => userData;
 
         // ── Internal ─────────────────────────────────────────────────
+
+        private void RefreshPersistenceLists()
+        {
+            dataPersistenceList = FindAllDataPersistences();
+            userDataPersistenceList = FindAllUserDataPersistences();
+        }
 
         private List<IDataPersistence> FindAllDataPersistences()
         {

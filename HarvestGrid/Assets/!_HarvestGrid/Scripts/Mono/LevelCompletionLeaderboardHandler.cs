@@ -225,7 +225,7 @@ namespace HarvestGrid.Leaderboard
 
             if (leaderboardUI == null)
             {
-                // Instantiate LeaderboardUI under the GameplayScene Canvas if missing
+                // Instantiate LeaderboardUI under the GameplayPageController Canvas if missing
                 var canvas = FindAnyObjectByType<Canvas>();
                 if (canvas != null)
                 {

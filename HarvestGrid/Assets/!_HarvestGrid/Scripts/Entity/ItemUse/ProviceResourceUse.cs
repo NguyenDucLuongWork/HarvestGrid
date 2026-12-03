@@ -29,6 +29,8 @@ public class ProviceResourceUse : ItemUse
     public override void Apply(ItemUseContext ctx)
     {
         Debug.Log(ctx.Use.ToString());
-        FarmMono.Instance.ProvidingResource(resource, amount, ctx.TargetSlot);
+        float slotEfficiency = ctx.TargetSlot != null ? ctx.TargetSlot.GetEfficiencyMultiplier() : 1f;
+        int effectiveAmount = Mathf.Max(1, Mathf.RoundToInt(amount * slotEfficiency));
+        FarmMono.Instance.ProvidingResource(resource, effectiveAmount, ctx.TargetSlot);
     }
 }

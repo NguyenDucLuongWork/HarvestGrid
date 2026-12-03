@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -38,6 +38,6 @@ public class CropUIComponent : MonoBehaviour
 
     public void SellOne()
     {
-        InventoryMono.Instance.SellOne(crop);
+        InventoryManager.Instance.SellOne(crop);
     }
 }

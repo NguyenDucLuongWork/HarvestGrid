@@ -203,26 +203,26 @@ public class StoringSpace : ICloneable<StoringSpace>, ISerializationCallbackRece
 
     public bool CheckIfRotatable(Footprint footprint)
     {
-        if (!storedObjectAndBottomLeftPivot.TryGetValue(
+        if (footprint == null ||
+            !storedObjectAndBottomLeftPivot.TryGetValue(
                 footprint,
                 out Vector2Int bottomLeftPivot))
         {
             return false;
         }
 
-        // Temporarily rotate
+        // Remove current cells before testing rotated placement so other
+        // occupied items are properly detected as blockers.
+        RemoveFootprint(footprint);
         footprint.Rotate();
 
-        bool canRotate =
-            CanPlaceFootprint(
-                footprint,
-                bottomLeftPivot,
-                footprintToIgnore: footprint);
+        bool canRotate = CanPlaceFootprint(footprint, bottomLeftPivot);
 
-        // Rotate back to original orientation
+        // Restore original orientation and occupancy
         footprint.Rotate();
         footprint.Rotate();
         footprint.Rotate();
+        AddFootprint(footprint, bottomLeftPivot);
 
         return canRotate;
     }

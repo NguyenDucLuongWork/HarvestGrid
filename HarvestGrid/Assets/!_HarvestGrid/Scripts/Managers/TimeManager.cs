@@ -1,4 +1,4 @@
-﻿using LgTyLib.Core;
+using LgTyLib.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -33,6 +33,7 @@ public class TimeManager : BaseSingleton<TimeManager>
 
     private void Update()
     {
+        SyncStoredItemTimers();
         ApplyPendingChanges();
 
         if (isPaused)
@@ -43,13 +44,13 @@ public class TimeManager : BaseSingleton<TimeManager>
         if (deltaTime <= 0f)
             return;
 
-        // Consume GameplayScene's level time
-        if (GameplayScene.Instance != null)
+        // Consume GameplayPageController's level time
+        if (GameplayPageController.Instance != null)
         {
-            GameplayScene.Instance.ConsumeTime(deltaTime);
+            GameplayPageController.Instance.ConsumeTime(deltaTime);
 
             // Time's up
-            if (GameplayScene.Instance.IsTimeUp())
+            if (GameplayPageController.Instance.IsTimeUp())
             {
                 isPaused = true;
                 return;
@@ -60,6 +61,30 @@ public class TimeManager : BaseSingleton<TimeManager>
         for (int i = activeTimers.Count - 1; i >= 0; i--)
         {
             activeTimers[i]?.Tick(deltaTime);
+        }
+    }
+
+    private void SyncStoredItemTimers()
+    {
+        if (!InventoryManager.HasInstance || InventoryManager.Instance.Inventory == null)
+            return;
+
+        var items = InventoryManager.Instance.Inventory.Items;
+        if (items == null)
+            return;
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            Item item = items[i]?.Item;
+            ProgressTimer timer = item?.ProgressTimer;
+            if (timer == null)
+                continue;
+
+            if (!activeTimers.Contains(timer) && !pendingAdd.Contains(timer))
+            {
+                if (timer.IsPlaying || timer.Progress < 1f)
+                    item.Start();
+            }
         }
     }
 
@@ -109,8 +134,8 @@ public class TimeManager : BaseSingleton<TimeManager>
 
     public void StartTime()
     {
-        if (GameplayScene.Instance != null &&
-            GameplayScene.Instance.IsTimeUp())
+        if (GameplayPageController.Instance != null &&
+            GameplayPageController.Instance.IsTimeUp())
         {
             return;
         }
@@ -130,7 +155,7 @@ public class TimeManager : BaseSingleton<TimeManager>
 
     public void ResetTime()
     {
-        GameplayScene.Instance?.ResetTime();
+        GameplayPageController.Instance?.ResetTime();
         isPaused = false;
     }
 }

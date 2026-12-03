@@ -1,0 +1,658 @@
+/* =========================================================================
+   Inventory Panel Styles
+   - Storing Space: 1000 x 800, bottom = 0
+   - Shop: 1000 x 200, right on top of Storing Space
+   - Shop card: 260 x 172 (max 3 shown)
+   ========================================================================= */
+
+.panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: transparent;
+}
+
+.inventory-stack {
+    width: 1000px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    translate: 0 0;
+    transition-property: translate;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-out;
+}
+
+.inventory-stack--closed {
+    translate: 0 1012px;
+}
+
+/* Top Bar (Crop Bar + Item Bar + Bag/Money Button) */
+.top-bar-wrapper {
+    width: 1000px;
+    height: 260px;
+    flex-direction: row;
+    align-items: stretch;
+    background-color: #f6ebd4;
+    border-radius: 26px;
+    border-width: 5px;
+    border-color: #b5895a;
+    overflow: hidden;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.bag-money-btn {
+    width: 220px;
+    flex-shrink: 0;
+    background-color: #e6d3b1;
+    border-right-width: 4px;
+    border-right-color: #c49e6c;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-left-width: 0;
+    border-radius: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+}
+
+.bag-money-btn:hover {
+    background-color: #dcc49b;
+}
+
+.bag-money-btn:active {
+    opacity: 0.85;
+}
+
+.bag-btn-icon {
+    font-size: 64px;
+    -unity-text-align: middle-center;
+    margin-bottom: 6px;
+}
+
+.money-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background-color: #5c3a1e;
+    border-radius: 14px;
+    padding: 4px 14px;
+}
+
+.money-icon {
+    font-size: 28px;
+    margin-right: 6px;
+}
+
+.money-val {
+    font-size: 34px;
+    color: #ffe270;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 0;
+}
+
+.bar-lists-col {
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px 10px;
+}
+
+.bar-scroll-row {
+    height: 114px;
+    flex-direction: row;
+}
+
+.bar-scroll-row .unity-scroll-view__content-container {
+    flex-direction: row;
+    align-items: center;
+}
+
+.bar-chip {
+    height: 105px;
+    min-width: 105px;
+    background-color: #fffaf0;
+    border-width: 3px;
+    border-bottom-width: 6px;
+    border-color: #c28443;
+    border-radius: 20px;
+    margin-right: 12px;
+    padding: 6px 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.crop-chip:hover {
+    background-color: #fff0cc;
+}
+
+.crop-chip:active {
+    translate: 0 2px;
+}
+
+.bar-chip-icon {
+    width: 72px;
+    height: 72px;
+    margin-right: 9px;
+}
+
+.crop-chip-stars {
+    font-size: 30px;
+    color: #d97706;
+    -unity-font-style: bold;
+    margin-right: 9px;
+}
+
+.crop-chip-amount {
+    font-size: 36px;
+    color: #3b2410;
+    -unity-font-style: bold;
+    margin-right: 9px;
+}
+
+.crop-chip-price {
+    font-size: 33px;
+    color: #1e7e24;
+    -unity-font-style: bold;
+}
+
+.item-chip {
+    position: relative;
+    width: 105px;
+    padding: 9px;
+    background-color: #f3ead8;
+    border-color: #9e7648;
+    overflow: hidden;
+}
+
+.item-chip .bar-chip-icon {
+    margin-right: 0;
+}
+
+.item-chip-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    background-color: rgba(88, 184, 52, 0.45);
+}
+
+/* Slide Drawer Container (Shop + Storing Space = 1012px) */
+.drawer-content {
+    width: 1000px;
+    height: 1012px;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+/* Top Shop Box: 1000 x 200, right on top of Storing Space */
+.top-shop-box {
+    width: 1000px;
+    height: 200px;
+    flex-direction: row;
+    align-items: center;
+    background-color: #4aa3a8;
+    border-width: 6px;
+    border-color: #f0c44d;
+    border-radius: 22px;
+    padding: 8px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.shop-cards-row {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: stretch;
+    height: 172px;
+}
+
+.shop-cards-row > * {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 172px;
+    margin-right: 10px;
+}
+
+.shop-cards-row > *:last-child {
+    margin-right: 0;
+}
+
+.shop-card {
+    width: 100%;
+    height: 100%;
+    background-color: #f9f3fc;
+    border-width: 3px;
+    border-color: #c9a8de;
+    border-radius: 14px;
+    padding: 8px 10px;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.shop-card--owned {
+    opacity: 0.78;
+}
+
+.shop-card-left {
+    width: 148px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    margin-right: 8px;
+}
+
+.shop-card-title {
+    font-size: 20px;
+    color: #3b2410;
+    -unity-font-style: bold;
+    -unity-text-align: upper-left;
+    -unity-text-outline-width: 0;
+    white-space: normal;
+    max-height: 76px;
+    flex-shrink: 0;
+}
+
+.shop-footprint-host {
+    flex-grow: 1;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.shop-card-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.shop-info-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: #f7a600;
+    border-width: 2px;
+    border-color: #ffffff;
+    color: #ffffff;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin-right: 6px;
+}
+
+.shop-buy-pill {
+    flex-grow: 1;
+    height: 34px;
+    border-radius: 10px;
+    background-color: #36b524;
+    border-width: 2px;
+    border-color: #1f7a12;
+    color: #ffffff;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 0 6px;
+}
+
+.shop-buy-pill:hover {
+    opacity: 0.9;
+}
+
+.shop-buy-pill:active {
+    translate: 0 2px;
+}
+
+.shop-buy-pill--owned {
+    background-color: #4aa83c;
+    border-color: #296b20;
+    font-size: 16px;
+}
+
+/* Bottom Row: Unified Container for Storing Space (Left) + Reroll & Temporary Holder (Right) */
+.storing-row-wrapper {
+    width: 1000px;
+    height: 800px;
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    background-color: #8f6b5e;
+    border-width: 8px;
+    border-color: #f0c44d;
+    border-radius: 28px;
+    padding: 12px;
+}
+
+.side-tools-col {
+    width: 196px;
+    height: 100%;
+    flex-shrink: 0;
+    margin-left: 12px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.btn-reroll {
+    height: 110px;
+    border-radius: 22px;
+    background-color: #3b9be8;
+    border-width: 4px;
+    border-color: #1c588c;
+    color: #ffffff;
+    font-size: 56px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.btn-reroll:hover {
+    opacity: 0.9;
+}
+
+.btn-reroll:active {
+    translate: 0 3px;
+}
+
+.unstore-zone {
+    position: relative;
+    flex-grow: 1;
+    background-color: #6b6b6b;
+    border-width: 4px;
+    border-color: #484848;
+    border-radius: 20px;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: column;
+    padding: 10px;
+    overflow: hidden;
+}
+
+.holder-item-host {
+    flex-grow: 1;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.holder-footer {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    margin-top: 6px;
+}
+
+.btn-swap-bag {
+    width: 72px;
+    height: 46px;
+    border-radius: 12px;
+    background-color: #f0a830;
+    border-width: 3px;
+    border-color: #b87314;
+    color: #ffffff;
+    font-size: 28px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 0;
+}
+
+.btn-swap-bag:hover {
+    background-color: #f5b94d;
+}
+
+.btn-swap-bag:active {
+    translate: 0 2px;
+}
+
+.unstore-label {
+    color: #ffffff;
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: #222222;
+}
+
+/* Bottom Storing Space Box: fills left side inside .storing-row-wrapper */
+.storing-box {
+    flex-grow: 1;
+    height: 100%;
+    background-color: #b89284;
+    border-width: 3px;
+    border-color: #705045;
+    border-radius: 18px;
+    padding: 12px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.storing-space-host {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Storing Space Grid (UIStoringSpace.uxml) */
+.storing-space-root {
+    position: relative;
+    padding: 2px;
+}
+
+.storing-grid {
+    flex-direction: column;
+}
+
+.storing-row {
+    flex-direction: row;
+}
+
+.storing-cell {
+    background-color: #efe7cc;
+    border-width: 2px;
+    border-color: #d6cbb0;
+    border-radius: 12px;
+    margin: 1px;
+}
+
+.storing-cell--unavailable {
+    background-color: transparent;
+    border-color: transparent;
+    opacity: 0;
+}
+
+.storing-cell--occupied {
+    background-color: #f0b400;
+    border-color: #c79000;
+}
+
+.storing-overlay-layer {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+}
+
+.preview-cell {
+    position: absolute;
+    border-radius: 12px;
+    border-width: 4px;
+}
+
+.preview-cell--valid {
+    background-color: rgba(76, 175, 80, 0.55);
+    border-color: #2f7d1c;
+}
+
+.preview-cell--invalid {
+    background-color: rgba(231, 76, 60, 0.55);
+    border-color: #b82518;
+}
+
+/* Footprint Visuals (UIFootprint.uxml) */
+.footprint-card {
+    align-items: center;
+    justify-content: center;
+}
+
+.footprint-card--placed {
+    position: absolute;
+    background-color: transparent;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.footprint-card--selected {
+    border-width: 4px;
+    border-color: #ffffff;
+    border-radius: 14px;
+}
+
+.footprint-card--ghost {
+    position: absolute;
+    background-color: transparent;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.footprint-visual {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+}
+
+.footprint-grid {
+    flex-direction: column;
+}
+
+.footprint-row {
+    flex-direction: row;
+}
+
+.footprint-cell {
+    border-radius: 4px;
+}
+
+.footprint-cell--shop-active {
+    background-color: #8fd3e8;
+    border-width: 1px;
+    border-color: #6ab5cc;
+}
+
+.footprint-cell--active {
+    background-color: #f0b400;
+    border-width: 2px;
+    border-color: #c79000;
+}
+
+.footprint-cell--empty {
+    background-color: transparent;
+}
+
+.footprint-icon {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+}
+
+/* Drag Ghost Layer */
+.drag-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Reroll Sell Confirmation Overlay */
+.hidden {
+    display: none;
+}
+
+.confirm-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-dialog {
+    width: 760px;
+    background-color: #fff3d1;
+    border-width: 8px;
+    border-color: #7a4a24;
+    border-radius: 36px;
+    padding: 36px;
+    align-items: center;
+}
+
+.confirm-title {
+    font-size: 46px;
+    color: #3b2410;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 18px;
+}
+
+.confirm-msg {
+    font-size: 34px;
+    color: #7a4a24;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 30px;
+}
+
+.confirm-btns {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+}
+
+.confirm-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 88px;
+    border-radius: 22px;
+    border-width: 5px;
+    font-size: 36px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.confirm-btn-yes {
+    background-color: #7bc043;
+    border-color: #4d8a20;
+    margin-right: 14px;
+}
+
+.confirm-btn-no {
+    background-color: #c98a4b;
+    border-color: #7a4a24;
+}

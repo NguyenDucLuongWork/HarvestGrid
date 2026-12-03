@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/!_HarvestGrid/UI/Home/HomePanel/UIHomePanel.uss?fileID=7433441132597879392&amp;guid=e5f6708192a3b4c5d6e7f8091a2b3c4d&amp;type=3#UIHomePanel"/>
+    <ui:VisualElement name="root" picking-mode="Ignore" class="home-container">
+        <ui:VisualElement name="play-wrap" picking-mode="Ignore" class="play-wrap">
+            <ui:Button name="btn-play" text="Level 1" class="btn-play">
+                <Bindings>
+                    <ui:DataBinding property="text" data-source-path="playButtonText" binding-mode="ToTarget"/>
+                </Bindings>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="top-r" class="top-r">
+            <ui:VisualElement name="user-gold" class="user-gold" style="top: 30px;">
+                <ui:Label text="COIN: " name="Label" class="gold-label"/>
+                <ui:Label name="gold-value" text="0" class="gold-value">
+                    <Bindings>
+                        <ui:DataBinding property="text" data-source-path="userGold" binding-mode="ToTarget"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

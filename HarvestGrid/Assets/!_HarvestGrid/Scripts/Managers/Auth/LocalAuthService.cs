@@ -25,6 +25,7 @@ namespace HarvestGrid.Managers.Auth
                 // New user
                 Debug.Log($"[LocalAuth] Creating new local UserData: {username}. Saving data...");
                 DataPersistenceManager.Instance.UserData.username = username;
+                DataPersistenceManager.Instance.UserData.beginner = true;
                 DataPersistenceManager.Instance.SaveUserData(username);
             }
             else
