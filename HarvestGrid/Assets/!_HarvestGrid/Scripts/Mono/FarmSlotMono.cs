@@ -9,8 +9,44 @@ public class FarmSlotMono : MonoBehaviour
     private FarmSlot farmSlot;
     public FarmSlot FarmSlot => farmSlot;
 
-    private PlantMono plantMono;
+    [SerializeField]
+    private UI_SlotUpgradePanel slotUpgradePanel;
 
+    private PlantMono plantMono;
+    private Button button;
+
+    private void Awake()
+    {
+        button = GetComponent<Button>();
+        if (button != null)
+            button.onClick.AddListener(OnSlotClicked);
+    }
+
+    private void OnDestroy()
+    {
+        if (button != null)
+            button.onClick.RemoveListener(OnSlotClicked);
+    }
+
+    private void OnSlotClicked()
+    {
+        if (!GameManager.HasInstance || GameManager.Instance.CurrentPage != GamePage.Home)
+            return;
+
+        if (farmSlot == null)
+            return;
+
+        if (slotUpgradePanel == null)
+            slotUpgradePanel = UIManager.Instance.slotUpgradePanel;
+
+        if (slotUpgradePanel == null)
+        {
+            Debug.LogWarning("[FarmSlotMono] UI_SlotUpgradePanel not found in scene.", this);
+            return;
+        }
+
+        slotUpgradePanel.Open(this);
+    }
 
     public void CachePlantMono()
     {
@@ -22,7 +58,8 @@ public class FarmSlotMono : MonoBehaviour
     public void SetFarmSlot(FarmSlot farmSlot)
     {
         this.farmSlot = farmSlot;
-        GetComponent<Image>().sprite = AssetManager.Instance.slotSpriteByLevels[farmSlot.level];
+        int spriteIndex = farmSlot.level >= 1 ? 1 : 0;
+        GetComponent<Image>().sprite = AssetManager.Instance.slotSpriteByLevels[spriteIndex];
     }
 
 

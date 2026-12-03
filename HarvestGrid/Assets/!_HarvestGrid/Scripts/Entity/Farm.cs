@@ -64,7 +64,7 @@ public class Farm : ICloneable<Farm>
     {
         foreach (FarmSlot slot in farmSlots)
         {
-            if (slot != null && slot.IsEmpty())
+            if (slot != null && slot.level > 0 && slot.IsEmpty())
             {
                 return slot;
             }
@@ -78,7 +78,7 @@ public class Farm : ICloneable<Farm>
         List<Plant> plant = new List<Plant>();
         foreach (FarmSlot slot in farmSlots)
         {
-            if (!slot.IsEmpty())
+            if (slot != null && slot.level > 0 && !slot.IsEmpty())
             {
                 plant.Add(slot.Plant);
             }

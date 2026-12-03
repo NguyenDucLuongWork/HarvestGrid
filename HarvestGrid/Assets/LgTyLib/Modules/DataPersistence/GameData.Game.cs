@@ -36,6 +36,9 @@ namespace LgTyLib.Modules.DataPersistence
         public int levelNumber;
 
         [ContextData]
+        public float remainingTime;
+
+        [ContextData]
         public Farm farm;
 
         [ContextData]

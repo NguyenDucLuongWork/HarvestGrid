@@ -14,6 +14,7 @@ namespace LgTyLib.Modules.DataPersistence
         public string username;
         public string displayName;
         public int coin;
+        public bool beginner;
         public List<int> slotsLevels;
         public List<PlayTime> finishedLevels;
 

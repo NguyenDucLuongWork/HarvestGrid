@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="lv-root" class="lv">
+        <!-- Header: Level ID, Status Badge -->
+        <ui:VisualElement class="lv-h">
+            <ui:Label name="lbl-num" text="1" class="num" />
+            <ui:Label name="lbl-badge" text="✔ Completed" class="badge done" />
+        </ui:VisualElement>
+
+        <!-- Dynamic Requirements Horizontal Scroll List -->
+        <ui:ScrollView name="req-scroll" mode="Horizontal" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Auto" class="req-scroll">
+            <!-- Populated via script -->
+        </ui:ScrollView>
+
+        <!-- Meta: Time, Rank Button, Play Button -->
+        <ui:VisualElement class="meta">
+            <ui:Label name="lbl-time" text="⏱ Time: --:--" class="time" />
+            <ui:Button name="btn-rank" text="🏆 Rank" class="btn alt" />
+            <ui:Button name="btn-go" text="Play" class="btn" />
+        </ui:VisualElement>
+
+        <!-- Rank Leaderboard -->
+        <ui:VisualElement name="rank-box" class="rank">
+            <!-- Populated via LeaderboardManager -->
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

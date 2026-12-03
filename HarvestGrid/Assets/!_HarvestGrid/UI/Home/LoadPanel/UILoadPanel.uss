@@ -1,0 +1,409 @@
+/* =========================================================================
+   Styles for Load / Levels Panel matching Farm Game UI.html (#p-load)
+   ========================================================================= */
+
+.panel {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    top: 230px;
+    bottom: 360px;
+    background-color: #fff3d1;
+    border-width: 10px;
+    border-color: #7a4a24;
+    border-radius: 50px;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ph {
+    height: 150px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: #c98a4b;
+    border-bottom-width: 8px;
+    border-bottom-color: #7a4a24;
+}
+
+.ph-title {
+    color: #ffffff;
+    font-size: 76px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.pb {
+    flex-grow: 1;
+    padding: 36px;
+}
+
+/* =========================================================================
+   Level Item Card (.lv)
+   ========================================================================= */
+
+.lv {
+    background-color: #ffffff;
+    border-width: 6px;
+    border-color: #e0c58a;
+    border-radius: 36px;
+    padding: 28px;
+    margin-bottom: 26px;
+}
+
+.lv.lock {
+    opacity: 0.55;
+}
+
+.lv-h {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.num {
+    width: 110px;
+    height: 110px;
+    border-radius: 55px;
+    background-color: #7bc043;
+    border-width: 6px;
+    border-color: #4d8a20;
+    color: #ffffff;
+    font-size: 60px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+    margin-right: 24px;
+}
+
+.lv.lock .num {
+    background-color: #aaaaaa;
+    border-color: #777777;
+}
+
+.lv-title {
+    font-size: 54px;
+    -unity-font-style: bold;
+    color: #3b2410;
+    flex-grow: 1;
+}
+
+.badge {
+    font-size: 36px;
+    -unity-font-style: bold;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 24px;
+    padding-right: 24px;
+    border-radius: 30px;
+    background-color: #dddddd;
+    color: #3b2410;
+}
+
+.badge.done {
+    background-color: #4caf50;
+    color: #ffffff;
+}
+
+.badge.go {
+    background-color: #ffc61a;
+    color: #3b2410;
+}
+
+/* Requirements Horizontal Scroll (.req-scroll) */
+.req-scroll {
+    margin-top: 18px;
+    margin-bottom: 8px;
+    flex-direction: column;
+}
+
+.req-scroll .unity-scroll-view__content-container {
+    flex-direction: row;
+    align-items: stretch;
+    padding-bottom: 10px;
+}
+
+.req-card {
+    flex-direction: column;
+    align-items: center;
+    background-color: #fff9ea;
+    border-width: 4px;
+    border-color: #e6cf98;
+    border-radius: 24px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-right: 14px;
+    min-width: 170px;
+    flex-shrink: 0;
+}
+
+.req-name {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: #3b2410;
+    -unity-text-align: middle-center;
+    margin-bottom: 8px;
+}
+
+.req-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.req-num {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: #7a4a24;
+    margin-right: 12px;
+}
+
+.req-num.met {
+    color: #3d8b24;
+}
+
+.req-icon-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    align-items: center;
+    justify-content: center;
+}
+
+.req-icon {
+    width: 170px;
+    height: 170px;
+}
+
+.req-star {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    background-color: #ffc61a;
+    border-color: #8a5600;
+    border-width: 3px;
+    border-radius: 16px;
+    color: #3b2410;
+    font-size: 30px;
+    -unity-font-style: bold;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+/* Small & clean scrollbars */
+.req-scroll .unity-scroller--horizontal {
+    height: 10px;
+    margin-top: 4px;
+}
+
+.req-scroll .unity-scroller--horizontal .unity-scroller__low-button,
+.req-scroll .unity-scroller--horizontal .unity-scroller__high-button,
+.pb .unity-scroller--vertical .unity-scroller__low-button,
+.pb .unity-scroller--vertical .unity-scroller__high-button {
+    display: none;
+}
+
+.req-scroll .unity-scroller--horizontal .unity-base-slider__tracker {
+    background-color: rgba(122, 74, 36, 0.14);
+    border-radius: 5px;
+    border-width: 0;
+    height: 8px;
+}
+
+.req-scroll .unity-scroller--horizontal .unity-base-slider__dragger {
+    background-color: #c98a4b;
+    border-radius: 5px;
+    border-width: 0;
+    height: 8px;
+    top: 0;
+}
+
+.req-scroll .unity-scroller--horizontal .unity-base-slider__dragger:hover {
+    background-color: #9e652e;
+}
+
+.pb .unity-scroller--vertical {
+    width: 10px;
+}
+
+.pb .unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: rgba(122, 74, 36, 0.12);
+    border-radius: 5px;
+    border-width: 0;
+    width: 8px;
+}
+
+.pb .unity-scroller--vertical .unity-base-slider__dragger {
+    background-color: #c98a4b;
+    border-radius: 5px;
+    border-width: 0;
+    width: 8px;
+    left: 0;
+}
+
+.pb .unity-scroller--vertical .unity-base-slider__dragger:hover {
+    background-color: #9e652e;
+}
+
+/* Meta: time & buttons */
+.meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.meta .time {
+    flex-grow: 1;
+    font-size: 34px;
+    color: #3b2410;
+    margin-right: 12px;
+}
+
+.btn {
+    height: 82px;
+    padding-left: 26px;
+    padding-right: 26px;
+    border-radius: 22px;
+    border-width: 5px;
+    border-color: #4d8a20;
+    background-color: #7bc043;
+    color: #ffffff;
+    font-size: 36px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-left: 12px;
+    flex-shrink: 0;
+}
+
+.btn.alt {
+    background-color: #c98a4b;
+    border-color: #7a4a24;
+}
+
+.btn:disabled {
+    background-color: #bbbbbb;
+    border-color: #888888;
+    color: #666666;
+}
+
+.btn:hover {
+    opacity: 0.9;
+}
+
+.btn:active {
+    translate: 0 4px;
+}
+
+/* Rank / Leaderboard */
+.rank {
+    margin-top: 24px;
+    border-top-width: 4px;
+    border-top-color: #e0c58a;
+    padding-top: 16px;
+    display: none;
+    flex-direction: column;
+}
+
+.rank.show {
+    display: flex;
+}
+
+/* Header inside rank-box */
+.rk-header {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: #7a4a24;
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+}
+
+/* Centered message rows (loading / empty / error) */
+.rk-msg {
+    font-size: 36px;
+    color: #7a4a24;
+    -unity-text-align: middle-center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    white-space: normal;
+}
+
+.rk-msg.rk-error {
+    color: #c0392b;
+}
+
+/* Separator line before "you outside top-10" row */
+.rk-sep {
+    height: 3px;
+    background-color: #e0c58a;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+}
+
+/* Refresh button */
+.rk-refresh {
+    align-self: center;
+    margin-top: 14px;
+    height: 64px;
+    padding-left: 28px;
+    padding-right: 28px;
+    font-size: 32px;
+    background-color: #c98a4b;
+    border-color: #7a4a24;
+}
+
+/* Leaderboard data row */
+.rk {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: 38px;
+    color: #3b2410;
+    border-radius: 12px;
+    margin-bottom: 2px;
+}
+
+.rk .p {
+    width: 80px;
+    font-size: 44px;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+
+.rk .nm {
+    flex-grow: 1;
+    font-size: 36px;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Time column — right-aligned */
+.rk .tm {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: #4d8a20;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.rk.me {
+    background-color: #fff3b0;
+    border-width: 2px;
+    border-color: #e6b800;
+    border-radius: 16px;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.rk.me .tm {
+    color: #b8860b;
+}

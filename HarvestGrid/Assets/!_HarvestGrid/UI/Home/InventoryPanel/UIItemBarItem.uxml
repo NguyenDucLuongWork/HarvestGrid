@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="item-bar-item" class="bar-chip item-chip">
+        <ui:Image name="img-icon" class="bar-chip-icon" />
+        <ui:VisualElement name="progress-fill" class="item-chip-progress" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

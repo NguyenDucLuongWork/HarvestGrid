@@ -24,6 +24,7 @@ public class HarvestUse : ItemUse
 
     public override void Apply(ItemUseContext ctx)
     {
-        FarmMono.Instance.HarvestRandom(ctx.TargetSlot, effective);
+        float slotEfficiency = ctx.TargetSlot != null ? ctx.TargetSlot.GetEfficiencyMultiplier() : 1f;
+        FarmMono.Instance.HarvestRandom(ctx.TargetSlot, effective * slotEfficiency);
     }
 }

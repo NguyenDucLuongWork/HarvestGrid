@@ -32,10 +32,10 @@ public class GoalItemSuggestionManager : BaseSingleton<GoalItemSuggestionManager
 
     private IEnumerator Start()
     {
-        if (InventoryMono.HasInstance && InventoryMono.Instance.Inventory != null)
+        if (InventoryManager.HasInstance && InventoryManager.Instance.Inventory != null)
         {
-            InventoryMono.Instance.Inventory.OnItemsChanged += OnInventoryChanged;
-            InventoryMono.Instance.Inventory.OnCropsChanged += OnCropsChanged;
+            InventoryManager.Instance.Inventory.OnItemsChanged += OnInventoryChanged;
+            InventoryManager.Instance.Inventory.OnCropsChanged += OnCropsChanged;
         }
 
         // Delay first check slightly to let grid initialize
@@ -55,10 +55,10 @@ public class GoalItemSuggestionManager : BaseSingleton<GoalItemSuggestionManager
             suggestionRoutine = null;
         }
 
-        if (InventoryMono.HasInstance && InventoryMono.Instance.Inventory != null)
+        if (InventoryManager.HasInstance && InventoryManager.Instance.Inventory != null)
         {
-            InventoryMono.Instance.Inventory.OnItemsChanged -= OnInventoryChanged;
-            InventoryMono.Instance.Inventory.OnCropsChanged -= OnCropsChanged;
+            InventoryManager.Instance.Inventory.OnItemsChanged -= OnInventoryChanged;
+            InventoryManager.Instance.Inventory.OnCropsChanged -= OnCropsChanged;
         }
         base.OnDestroy();
     }
@@ -89,15 +89,15 @@ public class GoalItemSuggestionManager : BaseSingleton<GoalItemSuggestionManager
     {
         if (registry == null) return;
 
-        var levelSO = GameplayScene.Instance?.LevelSO;
+        var levelSO = GameplayPageController.Instance?.LevelSO;
         if (levelSO == null || levelSO.requiringCrops == null || levelSO.requiringCrops.Count == 0)
         {
             ClearAllSuggestions();
             return;
         }
 
-        var inventoryItems = InventoryMono.Instance.Inventory.GetItemList();
-        var currentCrops = InventoryMono.Instance.Inventory.Crops;
+        var inventoryItems = InventoryManager.Instance.Inventory.GetItemList();
+        var currentCrops = InventoryManager.Instance.Inventory.Crops;
 
         ItemRole[] priorityRoles = new[] { 
             ItemRole.Seed, 
@@ -199,8 +199,8 @@ public class GoalItemSuggestionManager : BaseSingleton<GoalItemSuggestionManager
     {
         if (prototype == null || prototype.item == null || prototype.item.Footprint == null) return;
 
-        var storingSpace = StoringSpaceMono.Instance?.StoringSpace;
-        var storingHelper = StoringSpaceMono.Instance?.gridLayoutGroupHelper;
+        var storingSpace = StoringSpaceManager.Instance?.StoringSpace;
+        var storingHelper = StoringSpaceManager.Instance?.gridLayoutGroupHelper;
         if (storingSpace == null || storingHelper == null) return;
 
         // Extract basic grid availability

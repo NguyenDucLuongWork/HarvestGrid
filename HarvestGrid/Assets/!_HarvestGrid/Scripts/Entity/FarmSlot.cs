@@ -180,4 +180,15 @@ public class FarmSlot : ICloneable<FarmSlot>
     {
         return slotGameObject.GetComponent<FarmSlotMono>();
     }
+
+    /// <summary>
+    /// Returns the efficiency multiplier for this slot based on its level:
+    /// Level 1 = 1.0 (100%), Level 2 = 1.25 (+25%), Level 3 = 1.5 (+50%),
+    /// Level 4 = 1.75 (+75%), Level 5 (max) = 2.0 (+100%).
+    /// </summary>
+    public float GetEfficiencyMultiplier()
+    {
+        int effectiveLevel = Mathf.Clamp(level, 1, 5);
+        return 1f + (effectiveLevel - 1) * 0.25f;
+    }
 }

@@ -144,10 +144,22 @@ namespace HarvestGrid.Managers.Auth
                     Debug.Log("[PlayFab] REGISTER SUCCESS");
                     Debug.Log("[PlayFab] PlayFabId: " + result.PlayFabId);
 
+                    string registeredUsername = result.Username ?? username;
+
+                    if (DataPersistenceManager.HasInstance)
+                    {
+                        AuthSession.Set(result.PlayFabId, registeredUsername, result.SessionTicket);
+                        DataPersistenceManager.Instance.SetCurrentPlayer(result.PlayFabId, registeredUsername);
+                        DataPersistenceManager.Instance.LoadCurrentUserData();
+                        DataPersistenceManager.Instance.UserData.username = registeredUsername;
+                        DataPersistenceManager.Instance.UserData.beginner = true;
+                        DataPersistenceManager.Instance.SaveCurrentUserData();
+                    }
+
                     onSuccess?.Invoke(new AuthResult
                     {
                         PlayerId = result.PlayFabId,
-                        Username = result.Username ?? username,
+                        Username = registeredUsername,
                         SessionToken = result.SessionTicket
                     });
                 },

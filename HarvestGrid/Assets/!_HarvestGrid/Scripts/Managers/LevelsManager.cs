@@ -1,14 +1,15 @@
 using LgTyLib.Core;
 using LgTyLib.Modules.DataPersistence;
-using LgTyLib.SceneManagement;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 {
+    public static event Action OnLevelsUpdated;
+
     [SerializeField] private LevelGroup levelGroup;
     [SerializeField] private LevelSO[] levels;
     public LevelSO[] Levels => levels;
@@ -17,18 +18,29 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
     [SerializeField] private Button levelBtn;
     [SerializeField] private GameplaySceneDataSO gameplaySceneDataSO;
 
+    private GameplaySceneDataSO SceneData =>
+        gameplaySceneDataSO != null
+            ? gameplaySceneDataSO
+            : (GameManager.HasInstance ? GameManager.Instance.gameplaySceneDataSO : null);
+
     private void Start()
     {
-        DataPersistenceManager.Instance.LoadUserData(
-            UserManager.Instance.UserName
-        );
+        if (UserManager.HasInstance)
+            UserManager.Instance.Load();
+        else if (DataPersistenceManager.HasInstance)
+            DataPersistenceManager.Instance.LoadUserData("N138");
 
-        if (SceneManager.GetActiveScene().name == "GameplayScene")
+        if (GameManager.HasInstance && GameManager.Instance.CurrentPage == GamePage.Gameplay)
             return;
 
         if (levelBtn != null)
             levelBtn.onClick.AddListener(LoadNextLevel);
 
+        RefreshAllUI();
+    }
+
+    public void RefreshAllUI()
+    {
         UpdateLevelButton();
         levelGroup?.UpdateLevels();
         SyncLoadView();
@@ -39,7 +51,22 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
         if (view == null && UIManager.HasInstance)
             view = UIManager.Instance.loadViewSO;
 
-        view?.SetLevelsData(levels, finishedLevels);
+        int? savedLevelId = GetSavedLevelId();
+        view?.SetLevelsData(levels, finishedLevels, savedLevelId);
+        OnLevelsUpdated?.Invoke();
+    }
+
+    private int? GetSavedLevelId()
+    {
+        if (!DataPersistenceManager.HasInstance || !GameManager.HasInstance)
+            return null;
+
+        SaveSlotId slot = GameManager.Instance.saveSlotId;
+        if (!DataPersistenceManager.Instance.SaveExists(slot))
+            return null;
+
+        GameData saved = DataPersistenceManager.Instance.PeekSave(slot);
+        return saved != null ? saved.levelID : null;
     }
 
     protected override void OnDestroy()
@@ -51,12 +78,81 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
     public void LoadLevel(LevelSO levelSO)
     {
-        gameplaySceneDataSO.level = levelSO;
-        SceneLoader.Instance.LoadScene("GameplayScene");
+        LoadLevel(levelSO, false);
+    }
+
+    public void LoadLevel(LevelSO levelSO, bool loadSaved)
+    {
+        if (levelSO == null)
+        {
+            Debug.LogWarning("[LevelsManager] Cannot load null LevelSO.");
+            return;
+        }
+
+        GameplaySceneDataSO sceneData = SceneData;
+        if (sceneData != null)
+        {
+            sceneData.level = levelSO;
+            sceneData.toLoad = loadSaved;
+        }
+
+        if (GameManager.HasInstance)
+            GameManager.Instance.LoadGameplayPage();
+    }
+
+    public bool TryLoadSavedLevel()
+    {
+        int? savedLevelId = GetSavedLevelId();
+        if (!savedLevelId.HasValue)
+        {
+            Debug.LogWarning("[LevelsManager] No saved level found to load.");
+            return false;
+        }
+
+        LevelSO levelSO = GetLevelById(savedLevelId.Value);
+        if (levelSO == null)
+        {
+            Debug.LogWarning($"[LevelsManager] Saved levelID {savedLevelId.Value} was not found in Levels.");
+            return false;
+        }
+
+        LoadLevel(levelSO, true);
+        return true;
+    }
+
+    public LevelSO GetLevelById(int levelID)
+    {
+        if (levels == null) return null;
+
+        for (int i = 0; i < levels.Length; i++)
+        {
+            if (levels[i] != null && levels[i].levelID == levelID)
+                return levels[i];
+        }
+
+        return null;
+    }
+
+    public string GetNextLevelDisplayName()
+    {
+        int nextLevel = GetNextLevel();
+        if (nextLevel < 0 || levels == null || nextLevel >= levels.Length)
+            return "All Levels";
+
+        int displayId = levels[nextLevel] != null ? levels[nextLevel].levelID : nextLevel + 1;
+        return "Level " + displayId;
     }
 
     private void UpdateLevelButton()
     {
+        string displayName = GetNextLevelDisplayName();
+
+        if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
+        {
+            UIManager.Instance.homeViewSO.Data.playButtonText = displayName;
+            UIManager.Instance.homeViewSO.Sync();
+        }
+
         if (levelBtn == null) return;
 
         int nextLevel = GetNextLevel();
@@ -65,14 +161,14 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
             levelBtn.GetComponentInChildren<TextMeshProUGUI>();
         if (text == null) return;
 
-        if (nextLevel < 0)
+        if (nextLevel < 0 || levels == null || nextLevel >= levels.Length)
         {
             text.text = "All Levels Completed";
             levelBtn.interactable = false;
             return;
         }
 
-        text.text = "Level " + (nextLevel);
+        text.text = displayName;
         levelBtn.interactable = true;
     }
 
@@ -80,27 +176,26 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
     {
         int nextLevel = GetNextLevel();
 
-        if (nextLevel < 0 || nextLevel >= levels.Length)
+        if (levels == null || nextLevel < 0 || nextLevel >= levels.Length)
         {
             Debug.LogWarning("No more levels available.");
             return;
         }
 
-        gameplaySceneDataSO.level = levels[nextLevel];
-
-        GameManager.Instance.LoadGameplayPage();
+        LoadLevel(levels[nextLevel], false);
     }
 
     public IReadOnlyList<PlayTime> FinishedLevels => finishedLevels;
 
     public void LoadUserData(UserData userData)
     {
-        finishedLevels = userData.finishedLevels ?? new List<PlayTime>();
-        SyncLoadView();
+        finishedLevels = userData?.finishedLevels ?? new List<PlayTime>();
+        RefreshAllUI();
     }
 
     public void SaveUserData(ref UserData userData)
     {
+        userData ??= new UserData();
         userData.finishedLevels = finishedLevels;
     }
 
@@ -119,6 +214,12 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
     public void FinishLevel(int level, PlayTime playTime)
     {
+        if (levels == null || levels.Length == 0)
+        {
+            Debug.LogError("[LevelsManager] Levels array is empty.");
+            return;
+        }
+
         int index = GetLevelIndex(level);
         if (index < 0 || index >= levels.Length)
         {
@@ -131,6 +232,8 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
             Debug.LogError("PlayTime cannot be null.");
             return;
         }
+
+        finishedLevels ??= new List<PlayTime>();
 
         // Level already has a recorded completion time.
         if (index < finishedLevels.Count && finishedLevels[index] != null)
@@ -160,8 +263,20 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
                 finishedLevels[index] = playTime;
             }
         }
-        UserManager.Instance.SetFinishedLevels(finishedLevels);
-        SyncLoadView();
+
+        if (UserManager.HasInstance)
+        {
+            UserManager.Instance.SetFinishedLevels(finishedLevels);
+        }
+        else if (DataPersistenceManager.HasInstance)
+        {
+            if (DataPersistenceManager.Instance.HasCurrentPlayer)
+                DataPersistenceManager.Instance.SaveCurrentUserData();
+            else
+                DataPersistenceManager.Instance.SaveUserData("N138");
+        }
+
+        RefreshAllUI();
     }
 
     public int GetNextLevelIndex() => GetNextLevel();
@@ -169,7 +284,13 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
     public bool IsLevelFinished(int level)
     {
         int index = GetLevelIndex(level);
-        return index >= 0
+        return IsIndexFinished(index);
+    }
+
+    private bool IsIndexFinished(int index)
+    {
+        return finishedLevels != null
+            && index >= 0
             && index < finishedLevels.Count
             && finishedLevels[index] != null;
     }
@@ -179,7 +300,7 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
         playTime = null;
         int index = GetLevelIndex(level);
 
-        if (index < 0 || index >= finishedLevels.Count || finishedLevels[index] == null)
+        if (finishedLevels == null || index < 0 || index >= finishedLevels.Count || finishedLevels[index] == null)
             return false;
 
         playTime = finishedLevels[index];
@@ -192,7 +313,7 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
         for (int i = 0; i < levels.Length; i++)
         {
-            if (!IsLevelFinished(i))
+            if (levels[i] != null && !IsIndexFinished(i))
                 return i;
         }
 

@@ -1,5 +1,4 @@
 
-using GameJson;
 using LgTyLib.Modules.DataPersistence;
 using LLMUnity;
 using System;
@@ -96,90 +95,73 @@ public class LLMTester : MonoBehaviour, IDataPersistence
         }
     }
 
+    private const int MaxScenariosInPrompt = 3;
+
     private string BuildRecommendationPrompt(GameData gameData)
     {
-        // Serialize player data.
-        string userData = CleanJson.SimplifyObject(
-            gameData,
-            CleanJson.Options.ForAI()
-        );
+        StringBuilder prompt = new StringBuilder();
+        AIHelper helper = AIHelper.Instance;
 
-        // Serialize level data.
-        string levelData = GameplayScene.Instance != null
-            ? CleanJson.SimplifyObject(
-                GameplayScene.Instance.LevelSO,
-                CleanJson.Options.ForAI()
-            )
-            : "Level data unavailable.";
-
-        // Collect available scenarios.
-        StringBuilder scenariosBuilder = new StringBuilder();
-
-        IReadOnlyList<AIScenario> scenarios =
-            AIHelper.Instance != null
-                ? AIHelper.Instance.Scenarios
-                : null;
-
-        if (scenarios != null)
+        if (helper != null && helper.Snapshot != null)
         {
-            foreach (AIScenario scenario in scenarios)
-            {
-                if (scenario == null)
-                    continue;
+            AIWorldSnapshot snap = helper.Snapshot;
 
-                scenariosBuilder.AppendLine(
-                    $"- {scenario.description}"
-                );
+            prompt.Append("State: ")
+                .Append($"Money={snap.money}, ")
+                .Append($"EmptySlots={snap.emptySlots}/{snap.totalSlots}, ")
+                .Append($"Harvestable={snap.harvestablePlants}, ")
+                .Append($"Growing={snap.growingPlants}, ")
+                .Append($"FreeCells={snap.freeCells}, ")
+                .Append($"ResourceCov={snap.resourceCoverage:P0}.")
+                .AppendLine();
+
+            if (snap.cropProgress != null && snap.cropProgress.Count > 0)
+            {
+                prompt.Append("Goals: ");
+                for (int i = 0; i < snap.cropProgress.Count; i++)
+                {
+                    CropProgress goal = snap.cropProgress[i];
+                    if (i > 0) prompt.Append(", ");
+                    prompt.Append($"{goal.cropID} {goal.owned}/{goal.required} (+{goal.pending} growing)");
+                }
+                prompt.AppendLine();
             }
+
+            AppendTopScenarios(prompt, helper.Scenarios);
+        }
+        else
+        {
+            prompt.AppendLine("State: Snapshot unavailable.");
         }
 
-        string scenariosText = scenariosBuilder.Length > 0
-            ? scenariosBuilder.ToString()
-            : "No scenarios available.";
-
-        // Build the final prompt.
-        StringBuilder prompt = new StringBuilder();
-
-        prompt.AppendLine("You are an intelligent farming game assistant.");
-        prompt.AppendLine("Your job is to analyze the player's current game state and recommend the best next action.");
-        prompt.AppendLine();
-
-        prompt.AppendLine("=== PLAYER DATA ===");
-        prompt.AppendLine(userData);
-        prompt.AppendLine();
-
-        prompt.AppendLine("=== LEVEL DATA ===");
-        prompt.AppendLine(levelData);
-        prompt.AppendLine();
-
-        prompt.AppendLine("=== AVAILABLE SCENARIOS ===");
-        prompt.AppendLine(scenariosText);
-        prompt.AppendLine();
-
-        prompt.AppendLine("=== INSTRUCTIONS ===");
-        prompt.AppendLine("Analyze all provided information before making a recommendation.");
-        prompt.AppendLine("Consider the following:");
-        prompt.AppendLine("1. Current player resources and money.");
-        prompt.AppendLine("2. Farm slots, soil quality, moisture and planted crops.");
-        prompt.AppendLine("3. Crop growth stages and their resource requirements.");
-        prompt.AppendLine("4. Available seeds, items and inventory.");
-        prompt.AppendLine("5. Level objectives and progression.");
-        prompt.AppendLine("6. Available scenarios and their potential benefits.");
-        prompt.AppendLine();
-        prompt.AppendLine("Recommend the most useful action the player should take next.");
-        prompt.AppendLine("Prioritize actions that help complete the level efficiently.");
-        prompt.AppendLine("Do not recommend actions that the player cannot afford or perform.");
-        prompt.AppendLine("Do not invent game mechanics or unavailable items.");
-        prompt.AppendLine("If important information is missing, state your assumptions.");
-        prompt.AppendLine();
-        prompt.AppendLine("=== RESPONSE FORMAT ===");
-        prompt.AppendLine("Current situation: Briefly summarize the player's state.");
-        prompt.AppendLine("Recommended action: Give one specific action.");
-        prompt.AppendLine("Reason: Explain why this is the best action.");
-        prompt.AppendLine("Alternative: Give one alternative if applicable.");
-        prompt.AppendLine("Keep the response concise and easy for a player to understand.");
-
+        prompt.AppendLine("Give the single best next action in 1 short sentence (max 20 words).");
         return prompt.ToString();
+    }
+
+    private static void AppendTopScenarios(StringBuilder prompt, IReadOnlyList<AIScenario> scenarios)
+    {
+        if (scenarios == null || scenarios.Count == 0)
+        {
+            prompt.AppendLine("Options: Wait.");
+            return;
+        }
+
+        int added = 0;
+        for (int i = 0; i < scenarios.Count && added < MaxScenariosInPrompt; i++)
+        {
+            AIScenario s = scenarios[i];
+            if (s == null || float.IsNegativeInfinity(s.score))
+                continue;
+
+            if (added == 0)
+                prompt.AppendLine("Top options:");
+
+            added++;
+            prompt.AppendLine($"{added}. {s.description}");
+        }
+
+        if (added == 0)
+            prompt.AppendLine("Options: Wait.");
     }
 
     public void LoadGame(GameData gameData)

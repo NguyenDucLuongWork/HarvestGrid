@@ -129,7 +129,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
 
         Dictionary<Crop, int> result = plant.Harvest(effective);
         foreach (var harvest in result) {
-            InventoryMono.Instance.Inventory.AddCrop(harvest.Key, harvest.Value);
+            InventoryManager.Instance.Inventory.AddCrop(harvest.Key, harvest.Value);
         }
     }
 
@@ -191,7 +191,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
             return null;
 
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
-            slot => slot != null && !slot.beingEffected && slot.Plant == null
+            slot => slot != null && slot.level > 0 && !slot.beingEffected && slot.Plant == null
         );
 
         if (availableSlots.Count == 0)
@@ -210,6 +210,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
             slot =>
                 slot != null &&
+                slot.level > 0 &&
                 !slot.beingEffected &&
                 slot.Plant != null &&
                 slot.Plant.IsFullyGrown
@@ -231,6 +232,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
             slot =>
                 slot != null &&
+                slot.level > 0 &&
                 !slot.beingEffected &&
                 slot.Plant != null &&
                 !slot.Plant.IsFullyGrown &&

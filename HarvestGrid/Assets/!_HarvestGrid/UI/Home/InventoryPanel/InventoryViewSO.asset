@@ -1,0 +1,591 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a36f7648324c7b40b750c5ce73a8219, type: 3}
+  m_Name: InventoryViewSO
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryViewSO
+  data:
+    Money: 390
+    StoringSpace:
+      width: 5
+      height: 4
+      cellsFlat: 0100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000200000001000000i
+      footprintKeys: []
+      footprintPivots: []
+    BagItems:
+    - ItemName: "B\xECnh t\u01B0\u1EDBi+"
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 2
+        height: 1
+        requiringFlat: 0101y
+        gameObject: {fileID: 0}
+      Rotated: 0
+      Pivot: {x: 0, y: 0}
+    - ItemName: Watering Can
+      Price: 0
+      Icon: {fileID: 6736573513337402425, guid: 96a95b568f8900c4790a1a429d109573, type: 3}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 1
+        height: 2
+        requiringFlat: 0101y
+        gameObject: {fileID: 0}
+      Rotated: 3
+      Pivot: {x: 0, y: 2}
+    - ItemName: L-Hoe
+      Price: 0
+      Icon: {fileID: -7578106737114605677, guid: 96a95b568f8900c4790a1a429d109573, type: 3}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 2
+        height: 2
+        requiringFlat: 01000101y
+        gameObject: {fileID: 0}
+      Rotated: 0
+      Pivot: {x: 2, y: 0}
+    - ItemName: Carrot Seed
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 1
+        height: 1
+        requiringFlat: 01y
+        gameObject: {fileID: 0}
+      Rotated: 2
+      Pivot: {x: 2, y: 2}
+    PlacedItems:
+    - ItemName: "C\xE0 r\u1ED1t"
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 1
+        height: 1
+        requiringFlat: 01y
+        gameObject: {fileID: 0}
+      Rotated: 1
+      Pivot: {x: 3, y: 3}
+    - ItemName: "R\xECu s\u1EAFt"
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 0
+        height: 0
+        requiringFlat: 
+        gameObject: {fileID: 0}
+      Rotated: 0
+      Pivot: {x: 0, y: 3}
+    - ItemName: "B\xECnh t\u01B0\u1EDBi+"
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 0
+        height: 0
+        requiringFlat: 
+        gameObject: {fileID: 0}
+      Rotated: 0
+      Pivot: {x: 0, y: 3}
+    - ItemName: "C\xE0 r\u1ED1t"
+      Price: 0
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      StoredObject:
+        item:
+          id: 
+          name: 
+          icon: {fileID: 0}
+          rarity: 0
+          uses: []
+          price: 0
+          footprint:
+            width: 0
+            height: 0
+            requiringFlat: 
+            gameObject: {fileID: 0}
+          progressTimer:
+            duration: 0
+            finishedHoldDuration: 0
+            playOnStart: 0
+            loop: 0
+            progress: 0
+            isPlaying: 0
+            isFinishedHolding: 0
+          gameObject: {fileID: 0}
+        rotated: 0
+        pivot: {x: 0, y: 0}
+      Footprint:
+        width: 0
+        height: 0
+        requiringFlat: 
+        gameObject: {fileID: 0}
+      Rotated: 0
+      Pivot: {x: 0, y: 3}
+    ShopItems:
+    - ItemName: "C\xE0 r\u1ED1t"
+      Description: "L\u1EDBn sau 2 ph\xFAt"
+      Price: 30
+      Icon: {fileID: 21300000, guid: a1e642ac4188cf544b455c79870d43f6, type: 3}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      Width: 1
+      Height: 1
+      Mask: 01y
+      IsOwned: 1
+    - ItemName: "B\xECnh t\u01B0\u1EDBi+"
+      Description: "T\u01B0\u1EDBi nhanh g\u1EA5p \u0111\xF4i"
+      Price: 250
+      Icon: {fileID: -3877777476988943478, guid: 96a95b568f8900c4790a1a429d109573, type: 3}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      Width: 2
+      Height: 1
+      Mask: 0101y
+      IsOwned: 1
+    - ItemName: "R\xECu s\u1EAFt"
+      Description: "Ch\u1EB7t c\xE2y nhanh h\u01A1n"
+      Price: 300
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      Width: 2
+      Height: 2
+      Mask: 01010100y
+      IsOwned: 1
+    - ItemName: "M\xE1y c\xE0y"
+      Description: "C\xE0y 3 \xF4 c\xF9ng l\xFAc"
+      Price: 900
+      Icon: {fileID: 0}
+      Item:
+        id: 
+        name: 
+        icon: {fileID: 0}
+        rarity: 0
+        uses: []
+        price: 0
+        footprint:
+          width: 0
+          height: 0
+          requiringFlat: 
+          gameObject: {fileID: 0}
+        progressTimer:
+          duration: 0
+          finishedHoldDuration: 0
+          playOnStart: 0
+          loop: 0
+          progress: 0
+          isPlaying: 0
+          isFinishedHolding: 0
+        gameObject: {fileID: 0}
+      Width: 3
+      Height: 2
+      Mask: 010101000100y
+      IsOwned: 0
+    CropBarItems: []
+  footprintTemplate: {fileID: 9197481963319205126, guid: fbf6d3f4a74d41741bf56b55ce833141, type: 3}
+  storingSpaceTemplate: {fileID: 9197481963319205126, guid: 61020427f34fd524abe8c374a3e0acd4, type: 3}
+  shopItemTemplate: {fileID: 9197481963319205126, guid: 23ad3e3c1b1db1649a12395cd6d37617, type: 3}
+  cropBarItemTemplate: {fileID: 9197481963319205126, guid: f0d4b01441f1fa741bf81be91371cbec, type: 3}
+  itemBarItemTemplate: {fileID: 9197481963319205126, guid: 24b3424266f5c8340919058452020eb9, type: 3}
+  MoneyText: 390
+  references:
+    version: 2
+    RefIds: []

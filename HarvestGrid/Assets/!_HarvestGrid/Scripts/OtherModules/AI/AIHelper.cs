@@ -103,7 +103,7 @@ public class AIHelper : BaseSingleton<AIHelper>
     // LIFECYCLE
     // ============================================================
 
-    private void Start()
+    public void Setup()
     {
         GetData();
         Subscribe();
@@ -125,10 +125,10 @@ public class AIHelper : BaseSingleton<AIHelper>
 
     public void GetData()
     {
-        levelSO = GameplayScene.Instance.LevelSO;
-        itemsInShop = Shop.HasInstance ? Shop.Instance.currentItems : null;
-        inventory = InventoryMono.Instance.Inventory;
-        storingSpace = StoringSpaceMono.Instance.StoringSpace;
+        levelSO = GameplayPageController.Instance.LevelSO;
+        itemsInShop = ShopManager.HasInstance ? ShopManager.Instance.currentItems : null;
+        inventory = InventoryManager.Instance.Inventory;
+        storingSpace = StoringSpaceManager.Instance.StoringSpace;
         farm = FarmMono.Instance.Farm;
     }
 

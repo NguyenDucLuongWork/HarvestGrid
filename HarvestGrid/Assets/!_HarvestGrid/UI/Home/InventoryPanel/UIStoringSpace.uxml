@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="storing-space-root" class="storing-space-root">
+        <ui:VisualElement name="storing-grid" class="storing-grid" />
+        <ui:VisualElement name="preview-layer" class="storing-overlay-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="placed-items-layer" class="storing-overlay-layer" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

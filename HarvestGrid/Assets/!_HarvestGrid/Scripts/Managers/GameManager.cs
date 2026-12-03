@@ -1,23 +1,23 @@
-﻿using LgTyLib.Core;
+using LgTyLib.Core;
 using LgTyLib.Modules.DataPersistence;
+using LLMUnity;
 using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class GameManager : BaseSingleton<GameManager>
 {
-    [SerializeField]
+    [Header("Save")]
     public SaveSlotId saveSlotId;
 
+    [Header("Data")]
     public GameplaySceneDataSO gameplaySceneDataSO;
 
+    [Header("State")]
     [SerializeField]
     private GamePage currentPage = GamePage.Unknown;
 
-    public GamePage GetCurrentPage()
-    {
-        return currentPage;
-    }
+    public GamePage CurrentPage => currentPage;
 
     private void Start()
     {
@@ -30,13 +30,79 @@ public class GameManager : BaseSingleton<GameManager>
         Setup();
     }
 
-    public void Setup()
+    private async void Setup()
     {
+        await DownloadThenWarmup();
+
         UserManager.Instance.Load();
         LevelsManager.Instance.SyncLoadView();
 
         LoadHomePage();
     }
+
+    #region Page Navigation
+
+    public void LoadHomePage()
+    {
+        LoadPage(GamePage.Home);
+    }
+
+    public void LoadGameplayPage()
+    {
+        LoadPage(GamePage.Gameplay);
+    }
+
+    public void LoadLoginPage()
+    {
+        LoadPage(GamePage.Login);
+    }
+
+    public void LoadPage(GamePage page)
+    {
+        if (currentPage == page)
+            return;
+
+        if (!UIManager.Instance.CanLoadPage(page))
+        {
+            Debug.LogWarning($"Cannot load page: {page}");
+            return;
+        }
+
+        // Exit current page
+        OnExitPage(currentPage);
+
+        // Update UI
+        UIManager.Instance.ShowPage(page);
+
+        // Enter new page
+        currentPage = page;
+        OnEnterPage(currentPage);
+    }
+
+    private void OnExitPage(GamePage page)
+    {
+        switch (page)
+        {
+            case GamePage.Gameplay:
+                GameplayPageController.Instance.ToggleGameplay(false);
+                break;
+        }
+    }
+
+    private void OnEnterPage(GamePage page)
+    {
+        switch (page)
+        {
+            case GamePage.Gameplay:
+                GameplayPageController.Instance.ToggleGameplay(true);
+                AIHelper.Instance.Setup();
+                break;
+        }
+    }
+
+    #endregion
+
+    #region Save / Load
 
     public void Save()
     {
@@ -48,42 +114,21 @@ public class GameManager : BaseSingleton<GameManager>
         DataPersistenceManager.Instance.LoadGame(saveSlotId);
     }
 
-    [ContextMenu("LoadGameplayPage")]
-    public void LoadGameplayPage()
-    {
-        LoadPage(GamePage.Gameplay);
-    }
+    #endregion
 
-    [ContextMenu("LoadHomePage")]
-    public void LoadHomePage()
-    {
-        LoadPage(GamePage.Home);
-    }
+    #region Initialization
 
-    public void LoadPage(GamePage page)
+    private async Task DownloadThenWarmup()
     {
-        if (currentPage == page)
-            return;
+        await LLM.WaitUntilModelSetup(SetProgress);
 
-        switch (page)
+        void SetProgress(float progress)
         {
-            case GamePage.Home:
-                GameplayScene.Instance.ToggleGameplay(false);
-                UIManager.Instance.mainMenuPage.SetActive(true);
-                break;
-
-            case GamePage.Gameplay:
-                GameplayScene.Instance.ToggleGameplay(true);
-                UIManager.Instance.mainMenuPage.SetActive(false);
-                break;
-
-            default:
-                Debug.LogWarning($"Cannot load page: {page}");
-                return;
+            Debug.Log($"Download progress: {(int)(progress * 100)}%");
         }
-
-        currentPage = page;
     }
+
+    #endregion
 }
 
 public enum GamePage

@@ -1,0 +1,233 @@
+/* =========================================================================
+   LevelInfoPanel Styles (Top HUD + Quick Menu)
+   ========================================================================= */
+
+.hud-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.top-row {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 44px;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.top-left-col {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Level + Time Progress Pill */
+.level-pill {
+    flex-direction: row;
+    align-items: center;
+    background-color: #f6ebd4;
+    border-radius: 44px;
+    border-width: 4px;
+    border-color: #d6c5a3;
+    padding: 8px 26px 8px 22px;
+    margin-bottom: 14px;
+}
+
+.level-number {
+    font-size: 54px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: #2b1d12;
+    margin-right: 16px;
+    min-width: 50px;
+    -unity-text-align: middle-center;
+}
+
+.time-bar-track {
+    width: 220px;
+    height: 18px;
+    background-color: #c2b399;
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.time-bar-fill {
+    height: 100%;
+    width: 100%;
+    background-color: #5ea829;
+    border-radius: 9px;
+}
+
+/* Help & Assistant Buttons */
+.side-icon-btn {
+    width: 96px;
+    height: 96px;
+    border-radius: 22px;
+    background-color: #f6ebd4;
+    border-width: 4px;
+    border-color: #d6c5a3;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    padding: 6px;
+}
+
+.side-icon-btn--cat {
+    background-color: transparent;
+    border-width: 0;
+    padding: 0;
+}
+
+.side-icon-btn:hover {
+    opacity: 0.9;
+}
+
+.side-icon-btn:active {
+    translate: 0 3px;
+}
+
+.side-icon-img {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+}
+
+.side-icon-fallback {
+    font-size: 62px;
+    -unity-text-align: middle-center;
+}
+
+/* Top-Right Quick Menu Button */
+.quick-menu-btn {
+    width: 112px;
+    height: 112px;
+    border-radius: 56px;
+    background-color: #dc352e;
+    border-width: 6px;
+    border-color: #8f1b16;
+    color: #ffffff;
+    font-size: 56px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.quick-menu-btn:hover {
+    opacity: 0.92;
+}
+
+.quick-menu-btn:active {
+    translate: 0 3px;
+}
+
+/* Quick Menu Modal Overlay */
+.hidden {
+    display: none;
+}
+
+.qm-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+
+.qm-dialog {
+    width: 700px;
+    background-color: #fff3d1;
+    border-width: 10px;
+    border-color: #7a4a24;
+    border-radius: 44px;
+    overflow: hidden;
+}
+
+.qm-header {
+    height: 120px;
+    background-color: #c98a4b;
+    border-bottom-width: 8px;
+    border-bottom-color: #7a4a24;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-left: 30px;
+    padding-right: 24px;
+}
+
+.qm-title {
+    flex-grow: 1;
+    font-size: 60px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-left: 68px;
+}
+
+.qm-close-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 38px;
+    background-color: #dc352e;
+    border-width: 5px;
+    border-color: #8f1b16;
+    color: #ffffff;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.qm-close-btn:active {
+    translate: 0 3px;
+}
+
+.qm-body {
+    padding: 36px;
+    flex-direction: column;
+}
+
+.qm-btn {
+    height: 106px;
+    border-radius: 26px;
+    border-width: 6px;
+    font-size: 46px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 22px;
+}
+
+.qm-btn:last-child {
+    margin-bottom: 0;
+}
+
+.qm-btn:hover {
+    opacity: 0.92;
+}
+
+.qm-btn:active {
+    translate: 0 3px;
+}
+
+.qm-btn-home {
+    background-color: #7bc043;
+    border-color: #4d8a20;
+}
+
+.qm-btn-setting {
+    background-color: #c98a4b;
+    border-color: #7a4a24;
+}
+
+.qm-btn-quit {
+    background-color: #dc352e;
+    border-color: #8f1b16;
+}

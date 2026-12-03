@@ -16,9 +16,6 @@ namespace LgTyLib.Modules.AutoBindedPanel
 
         readonly List<(Button btn, Action cb)> hooked = new();
 
-        public bool HasData => Data != null;
-        internal virtual void SyncFields() { }
-
         internal void Attach(BindedPanel owner, VisualElement root)
         {
             Owner = owner; Root = root;
@@ -31,7 +28,6 @@ namespace LgTyLib.Modules.AutoBindedPanel
         internal void SetData(int index, object data)
         {
             Index = index; Data = data;
-            SyncFields();      // fill the [UIField.Sync] fields before OnBind uses them
             OnBind();
         }
 
@@ -57,6 +53,5 @@ namespace LgTyLib.Modules.AutoBindedPanel
     public abstract class BindedView<T> : BindedView where T : class
     {
         protected T Item => (T)Data;
-        internal override void SyncFields() => ViewSync.Sync(this, Item, Owner);
     }
 }

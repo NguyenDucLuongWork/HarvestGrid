@@ -17,7 +17,6 @@ namespace LgTyLib.Modules.AutoBindedPanel
             public ListView view;
             public Func<IList> get;
             public int count;
-            public readonly List<BindedView> views = new();   // pooled rows only, so bounded by what's visible
         }
         readonly List<ListBinding> lists = new();
 
@@ -148,36 +147,23 @@ namespace LgTyLib.Modules.AutoBindedPanel
 
                 var memberName = m.Name;
                 var viewType = a.View;   // optional BindedView subclass
-                var lb = new ListBinding { view = lv, get = () => GetValue(DataSource, memberName) as IList };
 
                 lv.makeItem = () =>
                 {
                     var e = tpl.Instantiate();
                     ApplyUpdateTrigger(e);
                     if (viewType != null)
-                    {
-                        var v = (BindedView)Activator.CreateInstance(viewType);
-                        v.Attach(this, e);
-                        lb.views.Add(v);
-                    }
+                        ((BindedView)Activator.CreateInstance(viewType)).Attach(this, e);
                     return e;
                 };
 
-                // runs each time a pooled row shows another item
+                // only needed when rows have a view class; runs each time a pooled row shows another item
                 lv.bindItem = (e, i) =>
                 {
-                    if (e.userData is BindedView v)
-                    {
-                        v.SetData(i, lv.itemsSource[i]);
-                        e.dataSource = v;               // row bindings resolve against the view's fields
-                    }
+                    if (e.userData is BindedView v) v.SetData(i, lv.itemsSource[i]);
                 };
 
-                // with a view class the row source is the view (set above); without one it's the raw item
-                lv.bindingSourceSelectionMode = viewType != null
-                    ? BindingSourceSelectionMode.Manual
-                    : BindingSourceSelectionMode.AutoAssign;
-
+                lv.bindingSourceSelectionMode = BindingSourceSelectionMode.AutoAssign; // row.dataSource = item
                 lv.virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight;
                 lv.itemsChosen += items =>
                 {
@@ -185,7 +171,7 @@ namespace LgTyLib.Modules.AutoBindedPanel
                     foreach (var it in items) OnListItemChosen(memberName, i, it);
                 };
 
-                lists.Add(lb);
+                lists.Add(new ListBinding { view = lv, get = () => GetValue(DataSource, memberName) as IList });
             }
             SyncLists(true);
         }
@@ -217,6 +203,8 @@ namespace LgTyLib.Modules.AutoBindedPanel
             }
         }
 
+        protected virtual void LateUpdate() { if (updateTrigger == BindingUpdateTrigger.EveryUpdate) SyncLists(); }
+
         void Unhook()
         {
             foreach (var (btn, cb) in hooked) btn.clicked -= cb;
@@ -231,21 +219,5 @@ namespace LgTyLib.Modules.AutoBindedPanel
             root.dataSource = DataSource;
             SyncLists();
         }
-
-        protected virtual void LateUpdate()
-        {
-            if (updateTrigger != BindingUpdateTrigger.EveryUpdate) return;
-            SyncLists();
-            SyncRows();
-        }
-
-        void SyncRows()
-        {
-            foreach (var l in lists)
-                foreach (var v in l.views)
-                    if (v.HasData) v.SyncFields();
-        }
-
-        public void RefreshRows() => SyncRows();   // for WhenDirty / OnSourceChanged modes
     }
 }
