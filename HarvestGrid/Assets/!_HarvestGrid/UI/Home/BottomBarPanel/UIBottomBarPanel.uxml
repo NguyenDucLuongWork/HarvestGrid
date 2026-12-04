@@ -13,9 +13,9 @@
             <ui:Label text="🏠" class="nav-icon"/>
             <ui:Label text="Home" class="nav-text"/>
         </ui:Button>
-        <ui:Button name="btn-shop" class="nav-btn">
-            <ui:Label text="🏪" class="nav-icon"/>
-            <ui:Label text="Shop" class="nav-text"/>
+        <ui:Button name="btn-chat" class="nav-btn">
+            <ui:Label text="💬" class="nav-icon"/>
+            <ui:Label text="Meow" class="nav-text"/>
         </ui:Button>
         <ui:Button name="btn-setting" class="nav-btn">
             <ui:Label text="⚙" class="nav-icon"/>
