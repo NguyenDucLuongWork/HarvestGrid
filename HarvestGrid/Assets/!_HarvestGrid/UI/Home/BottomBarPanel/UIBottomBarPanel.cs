@@ -1,6 +1,7 @@
 using LgTyLib.Modules.AutoBindedPanel;
 using System;
 using System.Collections;
+using UnityEngine.Serialization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,7 +13,8 @@ public class UIBottomBarPanel : BindedPanel
 
     [Header("Panel Renderers")]
     [SerializeField] private GameObject homePanelRenderer;
-    [SerializeField] private GameObject shopPanelRenderer;
+    [FormerlySerializedAs("shopPanelRenderer")]
+    [SerializeField] private GameObject chatPanelRenderer;
     [SerializeField] private GameObject loadPanelRenderer;
     [SerializeField] private GameObject settingPanelRenderer;
     [SerializeField] private GameObject bagPanelRenderer;
@@ -29,10 +31,10 @@ public class UIBottomBarPanel : BindedPanel
         SelectTab("home");
     }
 
-    [UIAction("shop")]
-    public void OnShopClicked()
+    [UIAction("chat")]
+    public void OnChatClicked()
     {
-        SelectTab("shop");
+        SelectTab("chat");
     }
 
     [UIAction("load")]
@@ -127,7 +129,7 @@ public class UIBottomBarPanel : BindedPanel
         switch (tabKey)
         {
             case "home":
-            case "shop":
+            case "chat":
             case "load":
             case "setting":
             case "bag":
@@ -148,7 +150,7 @@ public class UIBottomBarPanel : BindedPanel
             "bag",
             "load",
             "home",
-            "shop",
+            "chat",
             "setting"
         };
 
@@ -176,7 +178,7 @@ public class UIBottomBarPanel : BindedPanel
     private void UpdatePanelRenderers(string activeKey)
     {
         SetRendererActive(homePanelRenderer, activeKey == "home");
-        SetRendererActive(shopPanelRenderer, activeKey == "shop");
+        SetRendererActive(chatPanelRenderer, activeKey == "chat");
         SetRendererActive(loadPanelRenderer, activeKey == "load");
         SetRendererActive(settingPanelRenderer, activeKey == "setting");
         SetRendererActive(bagPanelRenderer, activeKey == "bag");
