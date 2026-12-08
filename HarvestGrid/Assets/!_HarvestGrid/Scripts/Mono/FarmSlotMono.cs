@@ -58,16 +58,32 @@ public class FarmSlotMono : MonoBehaviour
     public void SetFarmSlot(FarmSlot farmSlot)
     {
         this.farmSlot = farmSlot;
-        int spriteIndex = farmSlot.level >= 1 ? 1 : 0;
-        GetComponent<Image>().sprite = AssetManager.Instance.slotSpriteByLevels[spriteIndex];
+        if (farmSlot != null)
+            ApplyLevelSprite(farmSlot.level);
     }
-
 
     public void SetLevel(int level)
     {
-        farmSlot.level = level;
+        if (farmSlot != null)
+            farmSlot.level = level;
 
-        int spriteIndex = level >= 1 ? 1 : 0;
-        GetComponent<Image>().sprite = AssetManager.Instance.slotSpriteByLevels[spriteIndex];
+        ApplyLevelSprite(level);
+    }
+
+    private void ApplyLevelSprite(int level)
+    {
+        if (!AssetManager.HasInstance)
+            return;
+
+        Sprite[] sprites = AssetManager.Instance.slotSpriteByLevels;
+        if (sprites == null || sprites.Length == 0)
+            return;
+
+        var img = GetComponent<Image>();
+        if (img == null)
+            return;
+
+        int spriteIndex = Mathf.Clamp(level >= 1 ? 1 : 0, 0, sprites.Length - 1);
+        img.sprite = sprites[spriteIndex];
     }
 }

@@ -98,6 +98,8 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
         if (GameManager.HasInstance)
             GameManager.Instance.LoadGameplayPage();
+        else
+            GameManager.LaunchGameplayScene();
     }
 
     public bool TryLoadSavedLevel()

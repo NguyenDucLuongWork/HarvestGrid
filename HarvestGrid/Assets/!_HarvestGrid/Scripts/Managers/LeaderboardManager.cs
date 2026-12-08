@@ -69,8 +69,9 @@ namespace HarvestGrid.Leaderboard
                 return;
             }
 
-            if (completionTime <= 0f || float.IsNaN(completionTime) || float.IsInfinity(completionTime))
+            if (completionTime <= 0f || float.IsNaN(completionTime) || float.IsInfinity(completionTime) || completionTime > LeaderboardUtils.MAX_TIME_SECONDS)
             {
+                Debug.LogWarning($"[LeaderboardManager] Rejected invalid completion time for Level {levelId}: {completionTime}");
                 onComplete?.Invoke(new LeaderboardSubmitResult
                 {
                     Success = false,
@@ -81,6 +82,7 @@ namespace HarvestGrid.Leaderboard
 
             if (!IsAuthenticated)
             {
+                Debug.LogWarning($"[LeaderboardManager] Skip upload for Level {levelId}: player is not authenticated with PlayFab.");
                 onComplete?.Invoke(new LeaderboardSubmitResult
                 {
                     Success = false,
@@ -92,24 +94,76 @@ namespace HarvestGrid.Leaderboard
             // Sync DisplayName to PlayFab if needed so the leaderboard displays the user's name
             EnsureDisplayNameSynced();
 
-            // Client-side best record check (Requirement 3.4)
-            if (!isNewBest)
-            {
-                Debug.Log($"[LeaderboardManager] Current time ({completionTime:F2}s) is not faster than best ({previousBestTime:F2}s). Keeping existing record.");
-                onComplete?.Invoke(new LeaderboardSubmitResult
-                {
-                    Success = true,
-                    IsNewBest = false,
-                    NewTime = completionTime,
-                    PreviousBestTime = previousBestTime,
-                    ErrorMessage = null
-                });
-                return;
-            }
-
             string statName = LeaderboardUtils.GetLeaderboardName(levelId);
             int statValue = LeaderboardUtils.TimeToStatistic(completionTime);
 
+            // Check PlayFab's authoritative Best Time first (do not rely solely on local save)
+            var getStatsRequest = new GetPlayerStatisticsRequest
+            {
+                StatisticNames = new List<string> { statName }
+            };
+
+            PlayFabClientAPI.GetPlayerStatistics(
+                getStatsRequest,
+                statsResult =>
+                {
+                    StatisticValue existingStat = statsResult?.Statistics?.Find(s => s.StatisticName == statName);
+                    if (existingStat != null && existingStat.Value >= statValue)
+                    {
+                        float playFabBestTime = LeaderboardUtils.StatisticToTime(existingStat.Value);
+                        Debug.Log(
+                            $"[LeaderboardManager] Level={levelId}, Stat={statName}, PassedSeconds={completionTime:F3}s, Score={statValue}. " +
+                            $"Skipped UpdatePlayerStatistics because PlayFab already has better/equal score={existingStat.Value} ({playFabBestTime:F3}s).");
+
+                        onComplete?.Invoke(new LeaderboardSubmitResult
+                        {
+                            Success = true,
+                            IsNewBest = false,
+                            NewTime = completionTime,
+                            PreviousBestTime = playFabBestTime > 0f ? playFabBestTime : previousBestTime,
+                            ErrorMessage = null
+                        });
+                        return;
+                    }
+
+                    float priorPlayFabBest = existingStat != null
+                        ? LeaderboardUtils.StatisticToTime(existingStat.Value)
+                        : previousBestTime;
+
+                    ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, priorPlayFabBest, onComplete);
+                },
+                statsError =>
+                {
+                    Debug.LogWarning(
+                        $"[LeaderboardManager] GetPlayerStatistics check failed for {statName} " +
+                        $"(Code={statsError.Error}, Message={statsError.ErrorMessage}). Falling back to local isNewBest={isNewBest}.");
+
+                    if (!isNewBest)
+                    {
+                        onComplete?.Invoke(new LeaderboardSubmitResult
+                        {
+                            Success = true,
+                            IsNewBest = false,
+                            NewTime = completionTime,
+                            PreviousBestTime = previousBestTime,
+                            ErrorMessage = null
+                        });
+                        return;
+                    }
+
+                    ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, previousBestTime, onComplete);
+                }
+            );
+        }
+
+        private void ExecuteUpdatePlayerStatistics(
+            int levelId,
+            string statName,
+            float completionTime,
+            int statValue,
+            float previousBestTime,
+            Action<LeaderboardSubmitResult> onComplete)
+        {
             var request = new UpdatePlayerStatisticsRequest
             {
                 Statistics = new List<StatisticUpdate>
@@ -122,30 +176,39 @@ namespace HarvestGrid.Leaderboard
                 }
             };
 
-            Debug.Log($"[LeaderboardManager] Submitting score for Level {levelId} (Stat: {statName}, Value: {statValue}, Time: {completionTime:F2}s)...");
+            Debug.Log(
+                $"[LeaderboardManager] Calling UpdatePlayerStatistics: Level={levelId}, Stat={statName}, " +
+                $"PassedSeconds={completionTime:F3}s, Score={statValue}");
 
             PlayFabClientAPI.UpdatePlayerStatistics(
                 request,
                 result =>
                 {
-                    Debug.Log($"[LeaderboardManager] Score submitted successfully for Level {levelId}!");
+                    Debug.Log(
+                        $"[LeaderboardManager] Upload SUCCESS: Level={levelId}, Stat={statName}, " +
+                        $"PassedSeconds={completionTime:F3}s, Score={statValue}");
                     onComplete?.Invoke(new LeaderboardSubmitResult
                     {
                         Success = true,
                         IsNewBest = true,
                         NewTime = completionTime,
+                        PreviousBestTime = previousBestTime,
                         ErrorMessage = null
                     });
                 },
                 error =>
                 {
-                    Debug.LogError($"[LeaderboardManager] Failed to submit score for Level {levelId}: {error.GenerateErrorReport()}");
+                    Debug.LogError(
+                        $"[LeaderboardManager] Upload FAILED: Level={levelId}, Stat={statName}, " +
+                        $"PassedSeconds={completionTime:F3}s, Score={statValue}, " +
+                        $"ErrorCode={error.Error}, Message={error.ErrorMessage}");
                     string errorMsg = ParsePlayFabError(error);
                     onComplete?.Invoke(new LeaderboardSubmitResult
                     {
                         Success = false,
                         IsNewBest = false,
                         NewTime = completionTime,
+                        PreviousBestTime = previousBestTime,
                         ErrorMessage = errorMsg
                     });
                 }
@@ -176,16 +239,14 @@ namespace HarvestGrid.Leaderboard
             int requestId = ++currentRequestId;
             string statName = LeaderboardUtils.GetLeaderboardName(levelId);
 
+            // Do NOT send ProfileConstraints (e.g. ShowAvatarUrl) because PlayFab Client Profile Options
+            // rejects unallowed constraints with "Invalid view constraints". PlayerLeaderboardEntry
+            // already includes DisplayName, PlayFabId, Position, and StatValue by default.
             var request = new GetLeaderboardRequest
             {
                 StatisticName = statName,
                 StartPosition = 0,
-                MaxResultsCount = 50,
-                ProfileConstraints = new PlayerProfileViewConstraints
-                {
-                    ShowDisplayName = true,
-                    ShowAvatarUrl = true
-                }
+                MaxResultsCount = 50
             };
 
             PlayFabClientAPI.GetLeaderboard(
@@ -208,6 +269,7 @@ namespace HarvestGrid.Leaderboard
                         }
                     }
 
+                    Debug.Log($"[LeaderboardManager] GetTop50 SUCCESS: Level={levelId}, Stat={statName}, Entries={entries.Count}");
                     onSuccess?.Invoke(entries);
                 },
                 error =>
@@ -222,7 +284,9 @@ namespace HarvestGrid.Leaderboard
                         return;
                     }
 
-                    Debug.LogError($"[LeaderboardManager] GetTop50 failed for {statName}: {error.GenerateErrorReport()}");
+                    Debug.LogError(
+                        $"[LeaderboardManager] GetTop50 FAILED: Level={levelId}, Stat={statName}, " +
+                        $"ErrorCode={error.Error}, Message={error.ErrorMessage}");
                     onError?.Invoke(ParsePlayFabError(error));
                 }
             );
@@ -251,15 +315,11 @@ namespace HarvestGrid.Leaderboard
             int requestId = currentRequestId;
             string statName = LeaderboardUtils.GetLeaderboardName(levelId);
 
+            // Omit ProfileConstraints to avoid PlayFab "Invalid view constraints"
             var request = new GetLeaderboardAroundPlayerRequest
             {
                 StatisticName = statName,
-                MaxResultsCount = 1,
-                ProfileConstraints = new PlayerProfileViewConstraints
-                {
-                    ShowDisplayName = true,
-                    ShowAvatarUrl = true
-                }
+                MaxResultsCount = 1
             };
 
             PlayFabClientAPI.GetLeaderboardAroundPlayer(
@@ -272,10 +332,12 @@ namespace HarvestGrid.Leaderboard
                     {
                         var playerEntry = result.Leaderboard.Find(e => e.PlayFabId == CurrentPlayerId)
                                           ?? result.Leaderboard[0];
+                        Debug.Log($"[LeaderboardManager] GetPlayerRecord SUCCESS: Level={levelId}, Stat={statName}, Rank=#{playerEntry.Position + 1}");
                         onSuccess?.Invoke(CreateEntryData(playerEntry));
                     }
                     else
                     {
+                        Debug.Log($"[LeaderboardManager] GetPlayerRecord SUCCESS: Level={levelId}, Stat={statName}, No record yet.");
                         onSuccess?.Invoke(null);
                     }
                 },
@@ -289,7 +351,9 @@ namespace HarvestGrid.Leaderboard
                         return;
                     }
 
-                    Debug.LogError($"[LeaderboardManager] GetPlayerRecord failed for {statName}: {error.GenerateErrorReport()}");
+                    Debug.LogError(
+                        $"[LeaderboardManager] GetPlayerRecord FAILED: Level={levelId}, Stat={statName}, " +
+                        $"ErrorCode={error.Error}, Message={error.ErrorMessage}");
                     onError?.Invoke(ParsePlayFabError(error));
                 }
             );
@@ -369,6 +433,17 @@ namespace HarvestGrid.Leaderboard
             if (error.Error == PlayFabErrorCode.NotAuthenticated)
             {
                 return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+            }
+
+            if (error.Error == PlayFabErrorCode.NotAuthorizedByTitle)
+            {
+                return "PlayFab Title chưa bật quyền 'Allow client to post player statistics'.";
+            }
+
+            if (!string.IsNullOrEmpty(error.ErrorMessage) &&
+                error.ErrorMessage.IndexOf("Invalid view constraints", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "Cấu hình truy vấn hồ sơ PlayFab không hợp lệ.";
             }
 
             return error.ErrorMessage ?? "Đã xảy ra lỗi khi kết nối PlayFab.";

@@ -82,8 +82,9 @@ public partial class GameplayPageController
             }
         }
 
-        if (LeaderboardManager.HasInstance)
-            LeaderboardManager.Instance.SubmitLevelScore(levelId, finalTime, null, isNewBest, previousBest);
+        // Always ensure LeaderboardManager exists so level completion time is uploaded to PlayFab
+        // even when WonPanel does not have LevelCompletionLeaderboardHandler attached.
+        LeaderboardManager.GetOrCreate().SubmitLevelScore(levelId, finalTime, null, isNewBest, previousBest);
     }
 
     public void LoseGame()

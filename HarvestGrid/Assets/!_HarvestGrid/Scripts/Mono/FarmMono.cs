@@ -288,7 +288,9 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
             if (slot == null)
                 continue;
 
-            slot.GetFarmSlotMono().SetLevel(userData.slotsLevels[i]);
+            var slotMono = slot.GetFarmSlotMono();
+            if (slotMono != null)
+                slotMono.SetLevel(userData.slotsLevels[i]);
         }
     }
 

@@ -150,6 +150,10 @@ namespace LgTyLib.Modules.DataPersistence
         protected override void Awake()
         {
             base.Awake();
+            if (Instance == this && transform.parent == null)
+            {
+                DontDestroyOnLoad(gameObject);
+            }
         }
 
         public void OnEnable()
@@ -208,6 +212,20 @@ namespace LgTyLib.Modules.DataPersistence
 
             currentPlayerId = playFabId;
             currentUsername = username;
+        }
+
+        /// <summary>
+        /// Clears only in-memory player session references on Logout.
+        /// Does NOT delete saved local or cloud progress files.
+        /// </summary>
+        public void ClearCurrentPlayer()
+        {
+            currentPlayerId = null;
+            currentUsername = null;
+            cloudSyncReady = false;
+            activeSlot = null;
+            userData = null;
+            gameData = null;
         }
 
         public void LoadCurrentUserData()

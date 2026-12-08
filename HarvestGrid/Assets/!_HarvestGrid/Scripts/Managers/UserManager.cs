@@ -20,6 +20,16 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
     private string ActiveUsername =>
         !string.IsNullOrEmpty(AuthSession.Username) ? AuthSession.Username : UserName;
 
+    private void Start()
+    {
+        if (userData == null && DataPersistenceManager.HasInstance)
+        {
+            Load();
+            if (LevelsManager.HasInstance)
+                LevelsManager.Instance.SyncLoadView();
+        }
+    }
+
     public void Load()
     {
         if (!DataPersistenceManager.HasInstance)

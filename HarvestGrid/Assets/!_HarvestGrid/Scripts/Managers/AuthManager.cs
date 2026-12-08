@@ -1,7 +1,9 @@
 using LgTyLib.Core;
 using HarvestGrid.UI; // For AuthSession
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System;
+using PlayFab;
 using LgTyLib.Modules.DataPersistence;
 using HarvestGrid.Managers.Auth;
 
@@ -23,6 +25,10 @@ namespace HarvestGrid.Managers
         protected override void Awake()
         {
             base.Awake();
+            if (Instance == this && transform.parent == null)
+            {
+                DontDestroyOnLoad(gameObject);
+            }
             AuthService = new PlayFabAuthService();
             GoogleAuthProvider ??= GetComponent<IGoogleAuthProvider>() ?? GetComponentInChildren<IGoogleAuthProvider>();
         }
@@ -86,18 +92,31 @@ namespace HarvestGrid.Managers
             try
             {
                 AuthSession.Clear();
+                PlayFabClientAPI.ForgetAllCredentials();
+                GameManager.ResetPendingLaunch();
+
+                if (DataPersistenceManager.HasInstance)
+                    DataPersistenceManager.Instance.ClearCurrentPlayer();
+
                 AuthService?.Logout();
                 GoogleAuthProvider?.SignOut();
 
                 OnLoggedOut?.Invoke();
 
-                if (!string.IsNullOrEmpty(loginSceneName) && LgTyLib.SceneManagement.SceneLoader.HasInstance)
+                if (!string.IsNullOrEmpty(loginSceneName))
                 {
-                    LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(loginSceneName);
+                    if (LgTyLib.SceneManagement.SceneLoader.HasInstance)
+                    {
+                        LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(loginSceneName);
+                    }
+                    else
+                    {
+                        SceneManager.LoadScene(loginSceneName);
+                    }
                 }
                 else
                 {
-                    Debug.LogWarning($"{AuthErrorHandler.ContextAuthManager} LoginSceneName hoặc SceneLoader chưa sẵn sàng khi Logout.");
+                    Debug.LogWarning($"{AuthErrorHandler.ContextAuthManager} LoginSceneName chưa được cấu hình khi Logout.");
                 }
             }
             catch (Exception ex)

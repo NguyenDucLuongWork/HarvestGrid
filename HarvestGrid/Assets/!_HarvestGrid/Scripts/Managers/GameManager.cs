@@ -4,6 +4,7 @@ using LLMUnity;
 using System.Collections;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : BaseSingleton<GameManager>
 {
@@ -12,6 +13,12 @@ public class GameManager : BaseSingleton<GameManager>
 
     [Header("Data")]
     public GameplaySceneDataSO gameplaySceneDataSO;
+
+    [Header("Scenes")]
+    [SerializeField] private string homeSceneName = "HomeScene";
+    [SerializeField] private string gameplaySceneName = "GameplayScene";
+
+    private static bool pendingLaunchGameplay;
 
     [Header("State")]
     [SerializeField]
@@ -34,22 +41,69 @@ public class GameManager : BaseSingleton<GameManager>
     {
         await DownloadThenWarmup();
 
-        UserManager.Instance.Load();
-        LevelsManager.Instance.SyncLoadView();
+        if (UserManager.HasInstance)
+            UserManager.Instance.Load();
 
-        LoadHomePage();
+        if (LevelsManager.HasInstance)
+            LevelsManager.Instance.SyncLoadView();
+
+        if (pendingLaunchGameplay && UIManager.HasInstance && UIManager.Instance.CanLoadPage(GamePage.Gameplay))
+        {
+            pendingLaunchGameplay = false;
+            LoadGameplayPage();
+            return;
+        }
+
+        if (UIManager.HasInstance && UIManager.Instance.CanLoadPage(GamePage.Home))
+        {
+            LoadHomePage();
+        }
     }
 
     #region Page Navigation
 
     public void LoadHomePage()
     {
+        if (!string.IsNullOrEmpty(homeSceneName) &&
+            SceneManager.GetActiveScene().name == gameplaySceneName)
+        {
+            pendingLaunchGameplay = false;
+            SceneManager.LoadScene(homeSceneName);
+            return;
+        }
+
+        if (!UIManager.HasInstance || !UIManager.Instance.CanLoadPage(GamePage.Home))
+            return;
+
         LoadPage(GamePage.Home);
     }
 
     public void LoadGameplayPage()
     {
+        if (!UIManager.HasInstance || !UIManager.Instance.CanLoadPage(GamePage.Gameplay))
+        {
+            LaunchGameplayScene(gameplaySceneName);
+            return;
+        }
+
         LoadPage(GamePage.Gameplay);
+    }
+
+    public static void LaunchGameplayScene(string sceneName = "GameplayScene")
+    {
+        if (string.IsNullOrEmpty(sceneName))
+            return;
+
+        if (SceneManager.GetActiveScene().name == sceneName)
+            return;
+
+        pendingLaunchGameplay = true;
+        SceneManager.LoadScene(sceneName);
+    }
+
+    public static void ResetPendingLaunch()
+    {
+        pendingLaunchGameplay = false;
     }
 
     public void LoadLoginPage()
@@ -62,7 +116,7 @@ public class GameManager : BaseSingleton<GameManager>
         if (currentPage == page)
             return;
 
-        if (!UIManager.Instance.CanLoadPage(page))
+        if (!UIManager.HasInstance || !UIManager.Instance.CanLoadPage(page))
         {
             Debug.LogWarning($"Cannot load page: {page}");
             return;
