@@ -2,7 +2,7 @@
     <ui:Style src="UIMetricsPanel.uss" />
     <ui:VisualElement name="root" class="hud">
         <!-- Coin / Money Chip -->
-        <ui:VisualElement name="chip-coin" class="chip">
+        <ui:VisualElement name="chip-coin" class="chip chip-coin">
             <ui:VisualElement class="ic">
                 <ui:Label text="🪙" class="ic-text" />
             </ui:VisualElement>
@@ -11,6 +11,7 @@
                     <ui:DataBinding property="text" data-source-path="coin" binding-mode="ToTarget" />
                 </Bindings>
             </ui:Label>
+            <ui:Button name="btn-topUp" text="+" class="btn-topup" />
         </ui:VisualElement>
 
         <!-- Player Name Chip -->

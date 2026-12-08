@@ -1,4 +1,3 @@
-
 using System;
 using PlayFab;
 using PlayFab.ClientModels;
@@ -11,14 +10,13 @@ namespace HarvestGrid.Managers.Auth
     public class PlayFabAuthService : IAuthService
     {
         private const string PLAYFAB_TITLE_ID = "14B566";
+        private const int MAX_TRANSIENT_PLAYFAB_RETRIES = 1;
 
         public PlayFabAuthService()
         {
-            if (string.IsNullOrEmpty(
-                PlayFabSettings.staticSettings.TitleId))
+            if (string.IsNullOrEmpty(PlayFabSettings.staticSettings.TitleId))
             {
-                PlayFabSettings.staticSettings.TitleId =
-                    PLAYFAB_TITLE_ID;
+                PlayFabSettings.staticSettings.TitleId = PLAYFAB_TITLE_ID;
             }
         }
 
@@ -28,86 +26,66 @@ namespace HarvestGrid.Managers.Auth
             Action<AuthResult> onSuccess,
             Action<string> onError)
         {
-            if (string.IsNullOrWhiteSpace(username))
-            {
-                onError?.Invoke(
-                    "Tên đăng nhập không được để trống.");
-                return;
-            }
+            Login(username, password, onSuccess, errorInfo => onError?.Invoke(errorInfo?.FriendlyMessage));
+        }
 
-            if (string.IsNullOrEmpty(password))
+        public void Login(
+            string username,
+            string password,
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError)
+        {
+            try
             {
-                onError?.Invoke(
-                    "Mật khẩu không được để trống.");
-                return;
-            }
+                if (string.IsNullOrWhiteSpace(username))
+                {
+                    var err = AuthErrorHandler.CreateValidationError("Please enter your username.");
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, err);
+                    onError?.Invoke(err);
+                    return;
+                }
 
-            var request = new LoginWithPlayFabRequest
-            {
-                Username = username,
-                Password = password,
-                InfoRequestParameters =
-                    new GetPlayerCombinedInfoRequestParams
+                if (string.IsNullOrEmpty(password))
+                {
+                    var err = AuthErrorHandler.CreateValidationError("Please enter your password.");
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, err);
+                    onError?.Invoke(err);
+                    return;
+                }
+
+                var request = new LoginWithPlayFabRequest
+                {
+                    Username = username,
+                    Password = password,
+                    InfoRequestParameters = new GetPlayerCombinedInfoRequestParams
                     {
                         GetUserAccountInfo = true
                     }
-            };
+                };
 
-            Debug.Log("[PlayFab] Bắt đầu gửi yêu cầu Login...");
-            PlayFabClientAPI.LoginWithPlayFab(
-                request,
-                result =>
-                {
-                    Debug.Log("[PlayFab] LOGIN SUCCESS");
-                    Debug.Log("[PlayFab] PlayFabId: " + result.PlayFabId);
-                    AuthSession.Set(
-                    result.PlayFabId,
-                    username,
-                    result.SessionTicket
-                    );
-
-                    DataPersistenceManager.Instance.SetCurrentPlayer(
-                        result.PlayFabId,
-                        username
-                    );
-
-                    DataPersistenceManager.Instance.LoadCloudSaves(success =>
+                Debug.Log($"{AuthErrorHandler.ContextLogin} Gửi yêu cầu đăng nhập PlayFab...");
+                PlayFabClientAPI.LoginWithPlayFab(
+                    request,
+                    result => HandlePlayFabLoginSuccess(
+                        result,
+                        username,
+                        AuthMethod.UsernamePassword,
+                        AuthErrorHandler.ContextLogin,
+                        onSuccess,
+                        onError),
+                    error =>
                     {
-                        Debug.Log(
-                            "[CloudSave] Callback được gọi. Success = " + success
-                        );
-                    if (!success)
-                        {
-                            Debug.LogError(
-                                "[CloudSave] Không tải được save từ cloud."
-                            );
-
-                            onError?.Invoke(
-                                "Đăng nhập thành công nhưng không thể tải dữ liệu lưu. " +
-                                "Vui lòng thử lại."
-                            );
-
-                            return;
-                        }
-                            Debug.Log("[CloudSave] Tải save thành công.");
-                            onSuccess?.Invoke(new AuthResult
-                        {
-                            PlayerId = result.PlayFabId,
-                            Username = username,
-                            SessionToken = result.SessionTicket
-                        });
-                    
+                        var mapped = AuthErrorHandler.MapPlayFabError(error, AuthMethod.UsernamePassword);
+                        AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, mapped, error);
+                        onError?.Invoke(mapped);
                     });
-                },
-                error =>
-                {
-                    Debug.LogError("[PlayFab] LOGIN FAILED");
-                    Debug.LogError(
-                        error.GenerateErrorReport());
-
-                    string friendlyError = TranslatePlayFabError(error);
-                    onError?.Invoke(friendlyError);
-                });
+            }
+            catch (Exception ex)
+            {
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextLogin);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, mapped, exception: ex);
+                onError?.Invoke(mapped);
+            }
         }
 
         public void Register(
@@ -116,104 +94,396 @@ namespace HarvestGrid.Managers.Auth
             Action<AuthResult> onSuccess,
             Action<string> onError)
         {
-            if (string.IsNullOrWhiteSpace(username))
-            {
-                onError?.Invoke("Tên đăng nhập không được để trống.");
-                return;
-            }
+            Register(username, password, onSuccess, errorInfo => onError?.Invoke(errorInfo?.FriendlyMessage));
+        }
 
-            if (string.IsNullOrEmpty(password))
+        public void Register(
+            string username,
+            string password,
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError)
+        {
+            try
             {
-                onError?.Invoke("Mật khẩu không được để trống.");
-                return;
-            }
+                if (string.IsNullOrWhiteSpace(username))
+                {
+                    var err = AuthErrorHandler.CreateValidationError("Please enter your username.");
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, err);
+                    onError?.Invoke(err);
+                    return;
+                }
 
-            var request = new RegisterPlayFabUserRequest
+                if (string.IsNullOrEmpty(password))
+                {
+                    var err = AuthErrorHandler.CreateValidationError("Please enter your password.");
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, err);
+                    onError?.Invoke(err);
+                    return;
+                }
+
+                var request = new RegisterPlayFabUserRequest
+                {
+                    Username = username,
+                    Password = password,
+                    DisplayName = username,
+                    RequireBothUsernameAndEmail = false
+                };
+
+                Debug.Log($"{AuthErrorHandler.ContextRegister} Gửi yêu cầu đăng ký tài khoản PlayFab...");
+                PlayFabClientAPI.RegisterPlayFabUser(
+                    request,
+                    result =>
+                    {
+                        try
+                        {
+                            if (result == null || string.IsNullOrEmpty(result.PlayFabId))
+                            {
+                                var nullErr = AuthErrorHandler.CreateSystemError(
+                                    "Registration could not be completed due to an invalid server response. Please try again.",
+                                    "RegisterPlayFabUser returned null result or empty PlayFabId.");
+                                AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, nullErr);
+                                onError?.Invoke(nullErr);
+                                return;
+                            }
+
+                            Debug.Log($"{AuthErrorHandler.ContextRegister} Đăng ký thành công. PlayFabId={result.PlayFabId}");
+                            string registeredUsername = result.Username ?? username;
+
+                            if (DataPersistenceManager.HasInstance)
+                            {
+                                DataPersistenceManager.Instance.SetCurrentPlayer(result.PlayFabId, registeredUsername);
+                                DataPersistenceManager.Instance.LoadCurrentUserData();
+                                if (DataPersistenceManager.Instance.UserData != null)
+                                {
+                                    DataPersistenceManager.Instance.UserData.username = registeredUsername;
+                                    DataPersistenceManager.Instance.UserData.beginner = true;
+                                    DataPersistenceManager.Instance.SaveCurrentUserData();
+                                }
+                            }
+
+                            onSuccess?.Invoke(new AuthResult
+                            {
+                                PlayerId = result.PlayFabId,
+                                Username = registeredUsername,
+                                SessionToken = result.SessionTicket,
+                                Method = AuthMethod.Register
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextRegister);
+                            AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, mapped, exception: ex);
+                            onError?.Invoke(mapped);
+                        }
+                    },
+                    error =>
+                    {
+                        var mapped = AuthErrorHandler.MapPlayFabError(error, AuthMethod.Register);
+                        AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, mapped, error);
+                        onError?.Invoke(mapped);
+                    });
+            }
+            catch (Exception ex)
             {
-                Username = username,
-                Password = password,
-                DisplayName = username,
-                RequireBothUsernameAndEmail = false
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextRegister);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, mapped, exception: ex);
+                onError?.Invoke(mapped);
+            }
+        }
+
+        public void LoginWithGoogle(
+            IGoogleAuthProvider googleProvider,
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError,
+            Action onGoogleAuthCompleted = null)
+        {
+            try
+            {
+                if (googleProvider == null || !googleProvider.IsConfigured)
+                {
+                    var sdkErr = AuthErrorHandler.CreateGoogleSdkNotConfiguredError();
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, sdkErr);
+                    onError?.Invoke(sdkErr);
+                    return;
+                }
+
+                Debug.Log($"{AuthErrorHandler.ContextGoogleLogin} Bắt đầu xác thực tài khoản Google...");
+                googleProvider.SignIn(
+                    serverAuthCode =>
+                    {
+                        try
+                        {
+                            if (string.IsNullOrWhiteSpace(serverAuthCode))
+                            {
+                                var codeErr = AuthErrorHandler.CreateGoogleAccountError(
+                                    "Google Authorization returned empty ServerAuthCode.");
+                                AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, codeErr);
+                                onError?.Invoke(codeErr);
+                                return;
+                            }
+
+                            onGoogleAuthCompleted?.Invoke();
+                            ExecuteLoginWithGoogleAccount(serverAuthCode, 0, onSuccess, onError);
+                        }
+                        catch (Exception ex)
+                        {
+                            var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextGoogleLogin);
+                            AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, exception: ex);
+                            onError?.Invoke(mapped);
+                        }
+                    },
+                    providerError =>
+                    {
+                        var mapped = providerError ?? AuthErrorHandler.CreateGoogleAccountError("Unknown Google provider failure.");
+                        AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped);
+                        onError?.Invoke(mapped);
+                    });
+            }
+            catch (Exception ex)
+            {
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextGoogleLogin);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, exception: ex);
+                onError?.Invoke(mapped);
+            }
+        }
+
+        private void ExecuteLoginWithGoogleAccount(
+            string serverAuthCode,
+            int attempt,
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError)
+        {
+            var request = new LoginWithGoogleAccountRequest
+            {
+                ServerAuthCode = serverAuthCode,
+                CreateAccount = true,
+                InfoRequestParameters = new GetPlayerCombinedInfoRequestParams
+                {
+                    GetUserAccountInfo = true
+                }
             };
 
-            Debug.Log("[PlayFab] Bắt đầu gửi yêu cầu Register...");
-            PlayFabClientAPI.RegisterPlayFabUser(
+            Debug.Log($"{AuthErrorHandler.ContextGoogleLogin} Gửi mã xác thực tới PlayFab LoginWithGoogleAccount (lần {attempt + 1})...");
+            PlayFabClientAPI.LoginWithGoogleAccount(
                 request,
                 result =>
                 {
-                    Debug.Log("[PlayFab] REGISTER SUCCESS");
-                    Debug.Log("[PlayFab] PlayFabId: " + result.PlayFabId);
-
-                    string registeredUsername = result.Username ?? username;
-
-                    if (DataPersistenceManager.HasInstance)
-                    {
-                        AuthSession.Set(result.PlayFabId, registeredUsername, result.SessionTicket);
-                        DataPersistenceManager.Instance.SetCurrentPlayer(result.PlayFabId, registeredUsername);
-                        DataPersistenceManager.Instance.LoadCurrentUserData();
-                        DataPersistenceManager.Instance.UserData.username = registeredUsername;
-                        DataPersistenceManager.Instance.UserData.beginner = true;
-                        DataPersistenceManager.Instance.SaveCurrentUserData();
-                    }
-
-                    onSuccess?.Invoke(new AuthResult
-                    {
-                        PlayerId = result.PlayFabId,
-                        Username = registeredUsername,
-                        SessionToken = result.SessionTicket
-                    });
+                    string resolvedDisplayName = ResolveDisplayName(result, "GooglePlayer");
+                    EnsureDisplayNameIfMissing(result, resolvedDisplayName);
+                    HandlePlayFabLoginSuccess(
+                        result,
+                        resolvedDisplayName,
+                        AuthMethod.Google,
+                        AuthErrorHandler.ContextGoogleLogin,
+                        onSuccess,
+                        onError);
                 },
                 error =>
                 {
-                    Debug.LogError("[PlayFab] REGISTER FAILED");
-                    Debug.LogError(error.GenerateErrorReport());
+                    if (attempt < MAX_TRANSIENT_PLAYFAB_RETRIES && IsTransientNetworkError(error))
+                    {
+                        Debug.LogWarning($"{AuthErrorHandler.ContextGoogleLogin} Lỗi mạng tạm thời khi gọi PlayFab ({error?.Error}, HTTP {error?.HttpCode}). Thử lại lần {attempt + 2}...");
+                        ExecuteLoginWithGoogleAccount(serverAuthCode, attempt + 1, onSuccess, onError);
+                        return;
+                    }
 
-                    string friendlyError = TranslatePlayFabError(error);
-                    onError?.Invoke(friendlyError);
+                    var mapped = AuthErrorHandler.MapPlayFabError(error, AuthMethod.Google);
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, error);
+                    onError?.Invoke(mapped);
                 });
         }
 
-        private string TranslatePlayFabError(PlayFabError error)
+        private static bool IsTransientNetworkError(PlayFabError error)
         {
-            if (error == null) return "Đã xảy ra lỗi không xác định.";
+            if (error == null)
+                return false;
 
-            if (error.ErrorDetails != null && error.ErrorDetails.Count > 0)
+            // Tuyệt đối không retry InvalidGoogleToken vì ServerAuthCode chỉ dùng được 1 lần.
+            if (error.Error == PlayFabErrorCode.InvalidGoogleToken)
+                return false;
+
+            return error.Error == PlayFabErrorCode.ConnectionError ||
+                   error.Error == PlayFabErrorCode.ServiceUnavailable ||
+                   error.Error == PlayFabErrorCode.DownstreamServiceUnavailable ||
+                   error.HttpCode == 408 ||
+                   error.HttpCode == 504;
+        }
+
+        public void LinkGoogleAccount(
+            IGoogleAuthProvider googleProvider,
+            Action onSuccess,
+            Action<AuthErrorInfo> onError)
+        {
+            try
             {
-                foreach (var kvp in error.ErrorDetails)
+                if (!PlayFabClientAPI.IsClientLoggedIn() || !AuthSession.IsAuthenticated)
                 {
-                    if (kvp.Value != null && kvp.Value.Count > 0)
-                    {
-                        string detail = string.Join("; ", kvp.Value);
-                        if (detail.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
-                            return "Mật khẩu phải từ 6 đến 100 ký tự.";
-                        if (detail.IndexOf("Username", StringComparison.OrdinalIgnoreCase) >= 0)
-                            return "Tên đăng nhập phải từ 3 đến 20 ký tự và không chứa ký tự đặc biệt.";
-                    }
+                    var sessionErr = AuthErrorHandler.CreateSystemError(
+                        "Bạn cần đăng nhập trước khi liên kết tài khoản Google.",
+                        "Attempted LinkGoogleAccount while not authenticated.");
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, sessionErr);
+                    onError?.Invoke(sessionErr);
+                    return;
                 }
-            }
 
-            return error.Error switch
+                if (googleProvider == null || !googleProvider.IsConfigured)
+                {
+                    var sdkErr = AuthErrorHandler.CreateGoogleSdkNotConfiguredError();
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, sdkErr);
+                    onError?.Invoke(sdkErr);
+                    return;
+                }
+
+                googleProvider.SignIn(
+                    serverAuthCode =>
+                    {
+                        if (string.IsNullOrWhiteSpace(serverAuthCode))
+                        {
+                            var codeErr = AuthErrorHandler.CreateGoogleAccountError(
+                                "Google Sign-In returned empty ServerAuthCode for linking.");
+                            AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, codeErr);
+                            onError?.Invoke(codeErr);
+                            return;
+                        }
+
+                        var request = new LinkGoogleAccountRequest
+                        {
+                            ServerAuthCode = serverAuthCode,
+                            ForceLink = false
+                        };
+
+                        PlayFabClientAPI.LinkGoogleAccount(
+                            request,
+                            _ =>
+                            {
+                                Debug.Log($"{AuthErrorHandler.ContextGoogleLogin} Liên kết tài khoản Google với PlayFabId={AuthSession.UserId} thành công.");
+                                onSuccess?.Invoke();
+                            },
+                            error =>
+                            {
+                                var mapped = AuthErrorHandler.MapPlayFabError(error, AuthMethod.Google);
+                                AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, error);
+                                onError?.Invoke(mapped);
+                            });
+                    },
+                    providerError =>
+                    {
+                        var mapped = providerError ?? AuthErrorHandler.CreateGoogleAccountError("Google linking failed.");
+                        AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped);
+                        onError?.Invoke(mapped);
+                    });
+            }
+            catch (Exception ex)
             {
-                PlayFabErrorCode.UsernameNotAvailable => "Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.",
-                PlayFabErrorCode.InvalidUsername => "Tên đăng nhập không hợp lệ (từ 3-20 ký tự, chỉ chứa chữ cái, số và dấu gạch dưới).",
-                PlayFabErrorCode.InvalidPassword => "Mật khẩu không hợp lệ (phải có từ 6 ký tự trở lên).",
-                PlayFabErrorCode.InvalidUsernameOrPassword => "Tên đăng nhập hoặc mật khẩu không đúng.",
-                PlayFabErrorCode.AccountNotFound => "Tài khoản không tồn tại. Vui lòng kiểm tra lại hoặc đăng ký mới.",
-                PlayFabErrorCode.ConnectionError => "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.",
-                PlayFabErrorCode.ServiceUnavailable => "Máy chủ PlayFab tạm thời không khả dụng. Vui lòng thử lại sau.",
-                PlayFabErrorCode.APIClientRequestRateLimitExceeded or 
-                PlayFabErrorCode.APIRequestLimitExceeded or 
-                PlayFabErrorCode.OverLimit => "Bạn đang gửi yêu cầu quá nhanh. Vui lòng chờ vài giây rồi thử lại.",
-                _ => string.IsNullOrEmpty(error.ErrorMessage)
-                    ? "Đã xảy ra lỗi khi kết nối PlayFab. Vui lòng thử lại."
-                    : $"Lỗi: {error.ErrorMessage}"
-            };
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextGoogleLogin);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, exception: ex);
+                onError?.Invoke(mapped);
+            }
+        }
+
+        private void HandlePlayFabLoginSuccess(
+            LoginResult result,
+            string resolvedUsername,
+            AuthMethod method,
+            string contextTag,
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError)
+        {
+            try
+            {
+                if (result == null || string.IsNullOrEmpty(result.PlayFabId) || string.IsNullOrEmpty(result.SessionTicket))
+                {
+                    var nullErr = AuthErrorHandler.CreateSystemError(
+                        "Sign-in could not be completed due to missing session information. Please try again.",
+                        $"{contextTag} LoginResult missing PlayFabId or SessionTicket.");
+                    AuthErrorHandler.LogError(contextTag, nullErr);
+                    onError?.Invoke(nullErr);
+                    return;
+                }
+
+                Debug.Log($"{contextTag} Đăng nhập PlayFab thành công. PlayFabId={result.PlayFabId}, NewlyCreated={result.NewlyCreated}");
+
+                AuthSession.Set(result.PlayFabId, resolvedUsername, result.SessionTicket);
+
+                if (!DataPersistenceManager.HasInstance)
+                {
+                    AuthSession.Clear();
+                    var dpErr = AuthErrorHandler.CreateSystemError(
+                        "Save system is not ready. Please restart the game.",
+                        $"{contextTag} DataPersistenceManager.Instance is null.");
+                    AuthErrorHandler.LogError(contextTag, dpErr);
+                    onError?.Invoke(dpErr);
+                    return;
+                }
+
+                DataPersistenceManager.Instance.SetCurrentPlayer(result.PlayFabId, resolvedUsername);
+                DataPersistenceManager.Instance.LoadCloudSaves(success =>
+                {
+                    if (!success)
+                    {
+                        AuthSession.Clear();
+                        var syncErr = AuthErrorHandler.CreateCloudSyncError();
+                        AuthErrorHandler.LogError(contextTag, syncErr);
+                        onError?.Invoke(syncErr);
+                        return;
+                    }
+
+                    Debug.Log($"{contextTag} Đồng bộ Cloud Save hoàn tất cho PlayFabId={result.PlayFabId}.");
+                    onSuccess?.Invoke(new AuthResult
+                    {
+                        PlayerId = result.PlayFabId,
+                        Username = resolvedUsername,
+                        SessionToken = result.SessionTicket,
+                        Method = method
+                    });
+                });
+            }
+            catch (Exception ex)
+            {
+                var mapped = AuthErrorHandler.MapException(ex, contextTag);
+                AuthErrorHandler.LogError(contextTag, mapped, exception: ex);
+                onError?.Invoke(mapped);
+            }
+        }
+
+        private static string ResolveDisplayName(LoginResult result, string fallbackPrefix)
+        {
+            var accountInfo = result?.InfoResultPayload?.AccountInfo;
+            string displayName = accountInfo?.TitleInfo?.DisplayName;
+            if (!string.IsNullOrWhiteSpace(displayName))
+                return displayName;
+
+            string username = accountInfo?.Username;
+            if (!string.IsNullOrWhiteSpace(username))
+                return username;
+
+            string shortId = !string.IsNullOrEmpty(result?.PlayFabId) && result.PlayFabId.Length >= 6
+                ? result.PlayFabId.Substring(0, 6)
+                : (result?.PlayFabId ?? "User");
+
+            return $"{fallbackPrefix}_{shortId}";
+        }
+
+        private static void EnsureDisplayNameIfMissing(LoginResult result, string displayName)
+        {
+            string existing = result?.InfoResultPayload?.AccountInfo?.TitleInfo?.DisplayName;
+            if (!string.IsNullOrWhiteSpace(existing) || string.IsNullOrWhiteSpace(displayName))
+                return;
+
+            // PlayFab yêu cầu DisplayName từ 3-25 ký tự
+            string sanitized = displayName.Trim();
+            if (sanitized.Length < 3) sanitized = $"Player_{sanitized}";
+            if (sanitized.Length > 25) sanitized = sanitized.Substring(0, 25);
+
+            PlayFabClientAPI.UpdateUserTitleDisplayName(
+                new UpdateUserTitleDisplayNameRequest { DisplayName = sanitized },
+                _ => Debug.Log($"{AuthErrorHandler.ContextGoogleLogin} Đã đồng bộ DisplayName lên PlayFab."),
+                err => Debug.LogWarning($"{AuthErrorHandler.ContextGoogleLogin} Không thể cập nhật DisplayName tự động: {err?.Error}"));
         }
 
         public void Logout()
         {
-            // AuthManager sẽ xử lý việc xóa
-            // session local khi đăng xuất.
+            // AuthManager sẽ xóa AuthSession và gọi SignOut của Google provider nếu có.
         }
     }
 }
