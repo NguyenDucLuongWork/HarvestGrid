@@ -12,14 +12,7 @@ public class AIMessage : MonoBehaviour
     [SerializeField] private RectTransform messageContainer;
 
     [Header("LLM")]
-    [SerializeField] private LLMTester llm;
-    [SerializeField] private string loadingText = "Hmm, let me think...";
-    [TextArea(3, 8)]
-    [SerializeField]
-    private string rewritePrompt =
-        "Rewrite the following hint in a fun, friendly and natural tone, like a playful game companion talking to the player. " +
-        "Keep every important detail and the same meaning. Use at most 2 short sentences. " +
-        "Reply with ONLY the rewritten text, no quotes or explanations.\n\nHint: ";
+    [SerializeField] private LLMComunicator llm;
 
     [Header("Animation")]
     [SerializeField, Min(0f)] private float fadeDuration = 0.3f;
@@ -42,36 +35,23 @@ public class AIMessage : MonoBehaviour
 
     public async void GetHelp()
     {
-        AIHelper.Instance.Analyse();
+        AIRecommendation recommendation = AIHelper.HasInstance ? AIHelper.Instance.Analyse() : null;
+        string original = recommendation?.scenario?.description;
+        if (string.IsNullOrWhiteSpace(original))
+            original = "Keep farming and check the shop for useful items.";
 
-        string original = AIHelper.Instance.Recommendation.scenario.description;
         int myRequest = ++requestId;
 
-        // Show a placeholder while the LLM is generating.
-        SetContent(loadingText, null, autoHide: false);
-
-        string funny = await Humanize(original);
+        // Show the local decision immediately; the LLM only polishes this short sentence.
+        SetContent(original, null);
+        string naturalized = llm != null ? await llm.HumanizeHintAsync(original) : original;
 
         // Object destroyed, or a newer request started while waiting.
-        if (this == null || myRequest != requestId)
+        if (this == null || myRequest != requestId || !messageContainer.gameObject.activeSelf)
             return;
 
-        Debug.Log("LLM Result:" + funny);
-        SetContent(funny, null);
-    }
-
-    /// <summary>Rewrites the text with the LLM. Falls back to the original on failure.</summary>
-    private async Task<string> Humanize(string original)
-    {
-        if (llm == null || string.IsNullOrWhiteSpace(original))
-            return original;
-
-        string reply = await llm.AskAsync(rewritePrompt + original);
-
-        if (string.IsNullOrWhiteSpace(reply))
-            return original;
-
-        return reply.Trim().Trim('"', '\'', '“', '”');
+        if (!string.IsNullOrWhiteSpace(naturalized) && naturalized != original)
+            SetContent(naturalized, null);
     }
 
     public void SetContent(string content, Sprite image, bool autoHide = true)

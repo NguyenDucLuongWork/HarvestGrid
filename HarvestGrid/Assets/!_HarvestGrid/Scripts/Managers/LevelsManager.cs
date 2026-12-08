@@ -23,6 +23,8 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
             ? gameplaySceneDataSO
             : (GameManager.HasInstance ? GameManager.Instance.gameplaySceneDataSO : null);
 
+    public LevelSO SelectedLevel => SceneData != null ? SceneData.level : null;
+
     private void Start()
     {
         if (UserManager.HasInstance)
@@ -282,6 +284,47 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
     }
 
     public int GetNextLevelIndex() => GetNextLevel();
+
+    public int CompleteAllLevelsForDevelopment()
+    {
+        if (levels == null || levels.Length == 0)
+            return 0;
+
+        finishedLevels ??= new List<PlayTime>();
+        int completedCount = 0;
+        for (int index = 0; index < levels.Length; index++)
+        {
+            if (levels[index] == null || IsIndexFinished(index))
+                continue;
+
+            while (finishedLevels.Count < index)
+                finishedLevels.Add(null);
+
+            var completion = new PlayTime(0, 0f);
+            if (index == finishedLevels.Count)
+                finishedLevels.Add(completion);
+            else
+                finishedLevels[index] = completion;
+
+            completedCount++;
+        }
+
+        if (completedCount == 0)
+            return 0;
+
+        if (UserManager.HasInstance)
+            UserManager.Instance.SetFinishedLevels(finishedLevels);
+        else if (DataPersistenceManager.HasInstance)
+        {
+            if (DataPersistenceManager.Instance.HasCurrentPlayer)
+                DataPersistenceManager.Instance.SaveCurrentUserData();
+            else
+                DataPersistenceManager.Instance.SaveUserData("N138");
+        }
+
+        RefreshAllUI();
+        return completedCount;
+    }
 
     public bool IsLevelFinished(int level)
     {
