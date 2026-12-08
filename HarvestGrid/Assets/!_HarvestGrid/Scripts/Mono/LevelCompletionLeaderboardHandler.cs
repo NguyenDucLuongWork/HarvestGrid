@@ -162,12 +162,6 @@ namespace HarvestGrid.Leaderboard
             if (isSubmitting || hasSubmittedSuccessfully)
                 return;
 
-            if (!cachedIsNewBest)
-            {
-                SetStatus($"Hoàn thành! Kỷ lục tốt nhất ({LeaderboardUtils.FormatTime(cachedPreviousBest)}) được giữ nguyên.", successColor, false);
-                return;
-            }
-
             var mgr = LeaderboardManager.GetOrCreate();
 
             if (!mgr.IsAuthenticated)

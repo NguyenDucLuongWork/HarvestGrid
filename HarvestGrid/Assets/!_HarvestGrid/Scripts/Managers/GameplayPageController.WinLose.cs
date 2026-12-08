@@ -1,4 +1,6 @@
+using System;
 using HarvestGrid.Leaderboard;
+using HarvestGrid.Managers;
 using LgTyLib.Modules.DataPersistence;
 using TMPro;
 using UnityEngine;
@@ -70,6 +72,11 @@ public partial class GameplayPageController
             );
         }
 
+        // Thưởng +10 Coins khi hoàn thành Level hợp lệ (mỗi lần thắng sinh 1 completionId duy nhất,
+        // chỉ chạy đúng 1 lần nhờ cờ isGameOver và xác thực server-side qua PlayFab CloudScript).
+        string completionId = $"L{levelId}_{Guid.NewGuid():N}";
+        CoinRewardManager.GetOrCreate().ClaimLevelCompletionReward(levelId, completionId, showPopup: true);
+
         if (wonPanel != null)
         {
             wonPanel.gameObject.SetActive(true);
@@ -82,8 +89,9 @@ public partial class GameplayPageController
             }
         }
 
-        if (LeaderboardManager.HasInstance)
-            LeaderboardManager.Instance.SubmitLevelScore(levelId, finalTime, null, isNewBest, previousBest);
+        // Always ensure LeaderboardManager exists so level completion time is uploaded to PlayFab
+        // even when WonPanel does not have LevelCompletionLeaderboardHandler attached.
+        LeaderboardManager.GetOrCreate().SubmitLevelScore(levelId, finalTime, null, isNewBest, previousBest);
     }
 
     public void LoseGame()

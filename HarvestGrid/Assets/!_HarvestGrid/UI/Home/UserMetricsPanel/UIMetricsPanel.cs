@@ -28,10 +28,16 @@ public class UIMetricsPanel : BindedPanel
     protected override void OnBound()
     {
         base.OnBound();
-        if (UserManager.HasInstance && UserManager.Instance.userData != null && so != null)
+        if (UserManager.HasInstance)
         {
-            so.SetData(UserManager.Instance.userData);
-            Refresh();
+            if (UserManager.Instance.userData == null && LgTyLib.Modules.DataPersistence.DataPersistenceManager.HasInstance)
+                UserManager.Instance.Load();
+
+            if (UserManager.Instance.userData != null && so != null)
+            {
+                so.SetData(UserManager.Instance.userData);
+                Refresh();
+            }
         }
     }
 

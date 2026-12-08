@@ -1,4 +1,4 @@
-﻿using LgTyLib.Core;
+using LgTyLib.Core;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -8,6 +8,15 @@ public class AssetManager : BaseSingleton<AssetManager>
 {
     public Sprite[] slotSpriteByLevels;
 
+    protected override void Awake()
+    {
+        base.Awake();
+        if (transform.parent == null)
+        {
+            DontDestroyOnLoad(gameObject);
+        }
+    }
+}
     [Header("AI knowledge catalog")]
     public List<PlantPrototype> plantPrototypes = new();
     public List<CropSO> cropAssets = new();

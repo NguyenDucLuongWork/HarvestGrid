@@ -3,6 +3,9 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace HarvestGrid.UI.Common
 {
@@ -76,10 +79,31 @@ namespace HarvestGrid.UI.Common
             if (!IsShowing || isClosing)
                 return;
 
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (WasDismissKeyPressed())
             {
                 HandleOkClicked();
             }
+        }
+
+        private static bool WasDismissKeyPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb != null &&
+                (kb.escapeKey.wasPressedThisFrame ||
+                 kb.enterKey.wasPressedThisFrame ||
+                 kb.numpadEnterKey.wasPressedThisFrame))
+            {
+                return true;
+            }
+            return false;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(KeyCode.Escape) ||
+                   Input.GetKeyDown(KeyCode.Return) ||
+                   Input.GetKeyDown(KeyCode.KeypadEnter);
+#else
+            return false;
+#endif
         }
 
         public void ConfigureRuntimeReferences(

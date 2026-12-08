@@ -1,3 +1,4 @@
+using HarvestGrid.Managers;
 using HarvestGrid.UI;
 using LgTyLib.Core;
 using LgTyLib.Modules.DataPersistence;
@@ -19,6 +20,22 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
 
     private string ActiveUsername =>
         !string.IsNullOrEmpty(AuthSession.Username) ? AuthSession.Username : UserName;
+
+    private void Start()
+    {
+        if (userData == null && DataPersistenceManager.HasInstance)
+        {
+            Load();
+            if (LevelsManager.HasInstance)
+                LevelsManager.Instance.SyncLoadView();
+        }
+
+        // Luôn đồng bộ số dư Coins chính thức từ PlayFab (không để local cũ ghi đè PlayFab)
+        if (CoinRewardManager.GetOrCreate().IsPlayFabAuthenticated)
+        {
+            CoinRewardManager.GetOrCreate().RefreshBalanceFromPlayFab();
+        }
+    }
 
     public void Load()
     {
@@ -80,6 +97,22 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
         userData ??= new UserData();
         userData.coin += amount;
         OnCoinsChanged?.Invoke(userData.coin);
+    }
+
+    /// <summary>
+    /// Cập nhật số dư Coins chính thức nhận từ PlayFab Virtual Currency ("CN")
+    /// và đồng bộ ngay lập tức lên UIMetricsPanel / UserProfilePopup + cache local.
+    /// </summary>
+    public void SetAuthoritativeCoins(int authoritativeCoins)
+    {
+        userData ??= new UserData();
+        userData.coin = Math.Max(0, authoritativeCoins);
+
+        if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
+            UIManager.Instance.homeViewSO.Data.userData = userData;
+
+        OnCoinsChanged?.Invoke(userData.coin);
+        Save();
     }
 
     /// <summary>

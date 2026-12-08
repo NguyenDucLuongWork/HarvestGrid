@@ -34,6 +34,7 @@ namespace HarvestGrid.Leaderboard
         /// this guarantees that the fastest player is ranked #1.
         /// </summary>
         public const int MAX_TIME_MS = 1_000_000_000;
+        public const float MAX_TIME_SECONDS = MAX_TIME_MS / 1000f;
 
         /// <summary>
         /// Leaderboard ID naming rule: based on stable Level ID (e.g. Leaderboard_Level_1).
@@ -45,12 +46,16 @@ namespace HarvestGrid.Leaderboard
 
         /// <summary>
         /// Converts level completion time in seconds to PlayFab descending statistic value.
+        /// Uses 64-bit intermediate math to prevent 32-bit int overflow.
         /// </summary>
         public static int TimeToStatistic(float seconds)
         {
-            if (seconds < 0f) seconds = 0f;
-            int ms = Mathf.Clamp(Mathf.RoundToInt(seconds * 1000f), 0, MAX_TIME_MS);
-            return MAX_TIME_MS - ms;
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0f)
+                return 0;
+
+            double scaledMs = Math.Round((double)seconds * 1000.0);
+            long clampedMs = Math.Clamp((long)scaledMs, 1L, MAX_TIME_MS);
+            return (int)(MAX_TIME_MS - clampedMs);
         }
 
         /// <summary>
