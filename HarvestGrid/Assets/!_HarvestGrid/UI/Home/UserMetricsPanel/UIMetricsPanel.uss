@@ -65,3 +65,31 @@
 .chip-user-text {
     font-size: 48px;
 }
+
+.chip-coin {
+    padding-right: 16px;
+}
+
+.btn-topup {
+    width: 66px;
+    height: 66px;
+    border-radius: 33px;
+    margin-left: 22px;
+    padding: 0;
+    background-color: #4e9f4d;
+    border-width: 4px;
+    border-color: #7a4a24;
+    color: #ffffff;
+    font-size: 46px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.btn-topup:hover {
+    background-color: #5cb55b;
+}
+
+.btn-topup:active {
+    background-color: #3d803c;
+    scale: 0.94 0.94;
+}

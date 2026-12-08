@@ -218,6 +218,8 @@ namespace LgTyLib.Modules.DataPersistence
                 return;
             }
 
+            RefreshPersistenceLists();
+
             userData = fileDataHandler.LoadUserDataForPlayer(
                 currentPlayerId,
                 currentUsername
@@ -232,21 +234,47 @@ namespace LgTyLib.Modules.DataPersistence
 
         public void SaveCurrentUserData()
         {
+            TrySaveCurrentUserData(out _);
+        }
+
+        public bool TrySaveCurrentUserData(out string errorMessage)
+        {
+            errorMessage = null;
+
             if (string.IsNullOrWhiteSpace(currentPlayerId))
             {
+                errorMessage = "No active player profile found.";
                 Debug.LogError("Cannot save user data: no current player.");
-                return;
+                return false;
             }
 
-            userData ??= new UserData();
+            if (fileDataHandler == null)
+            {
+                errorMessage = "Local file storage is not initialized.";
+                Debug.LogError("Cannot save user data: fileDataHandler is null.");
+                return false;
+            }
 
-            foreach (var udp in userDataPersistenceList)
-                udp.SaveUserData(ref userData);
+            try
+            {
+                RefreshPersistenceLists();
+                userData ??= new UserData();
 
-            fileDataHandler.SaveUserDataForPlayer(currentPlayerId, userData);
+                foreach (var udp in userDataPersistenceList)
+                    udp.SaveUserData(ref userData);
 
-            Debug.Log($"User data saved for player {currentPlayerId}.");
-            OnUserDataSaved?.Invoke();
+                fileDataHandler.SaveUserDataForPlayer(currentPlayerId, userData);
+
+                Debug.Log($"User data saved for player {currentPlayerId}.");
+                OnUserDataSaved?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Failed to save player data to storage.";
+                Debug.LogError($"SaveCurrentUserData failed: {ex}");
+                return false;
+            }
         }
 
 
@@ -302,6 +330,7 @@ namespace LgTyLib.Modules.DataPersistence
         /// </summary>
         public void LoadUserData(string username)
         {
+            RefreshPersistenceLists();
             userData = fileDataHandler.LoadUserData(username) ?? new UserData();
 
             foreach (var udp in userDataPersistenceList)
@@ -347,15 +376,47 @@ namespace LgTyLib.Modules.DataPersistence
         /// </summary>
         public void SaveUserData(string username)
         {
-            userData ??= new UserData();
+            TrySaveUserData(username, out _);
+        }
 
-            foreach (var udp in userDataPersistenceList)
-                udp.SaveUserData(ref userData);
+        public bool TrySaveUserData(string username, out string errorMessage)
+        {
+            errorMessage = null;
 
-            fileDataHandler.SaveUserData(username, userData);
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                errorMessage = "Invalid player username.";
+                Debug.LogError("Cannot save user data: username is empty.");
+                return false;
+            }
 
-            Debug.Log($"User data saved for {username}.");
-            OnUserDataSaved?.Invoke();
+            if (fileDataHandler == null)
+            {
+                errorMessage = "Local file storage is not initialized.";
+                Debug.LogError("Cannot save user data: fileDataHandler is null.");
+                return false;
+            }
+
+            try
+            {
+                RefreshPersistenceLists();
+                userData ??= new UserData();
+
+                foreach (var udp in userDataPersistenceList)
+                    udp.SaveUserData(ref userData);
+
+                fileDataHandler.SaveUserData(username, userData);
+
+                Debug.Log($"User data saved for {username}.");
+                OnUserDataSaved?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Failed to save player data to storage.";
+                Debug.LogError($"SaveUserData failed: {ex}");
+                return false;
+            }
         }
 
         // ── Delete ───────────────────────────────────────────────────
