@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HarvestGrid.Managers;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,6 +26,8 @@ namespace HarvestGrid.Leaderboard
         [SerializeField] private TextMeshProUGUI playerUsernameText;
         [SerializeField] private TextMeshProUGUI playerRankText;
         [SerializeField] private TextMeshProUGUI playerBestTimeText;
+        [SerializeField] private Button claimRewardButton;
+        [SerializeField] private TextMeshProUGUI claimRewardButtonText;
 
         [Header("Scroll View & Rows")]
         [SerializeField] private ScrollRect scrollRect;
@@ -45,6 +48,8 @@ namespace HarvestGrid.Leaderboard
         private int maxLevelId = 4;
         private readonly List<LeaderboardRowUI> pooledRows = new();
         private bool isInitialized = false;
+        private bool isClaimingRankReward = false;
+        private LeaderboardEntryData currentPlayFabPlayerEntry = null;
 
         private void Awake()
         {
@@ -77,6 +82,9 @@ namespace HarvestGrid.Leaderboard
 
             if (nextLevelButton != null)
                 nextLevelButton.onClick.AddListener(OnNextLevelClicked);
+
+            if (claimRewardButton != null)
+                claimRewardButton.onClick.AddListener(OnClaimRankRewardClicked);
         }
 
         private void UnhookButtonListeners()
@@ -95,6 +103,9 @@ namespace HarvestGrid.Leaderboard
 
             if (nextLevelButton != null)
                 nextLevelButton.onClick.RemoveListener(OnNextLevelClicked);
+
+            if (claimRewardButton != null)
+                claimRewardButton.onClick.RemoveListener(OnClaimRankRewardClicked);
         }
 
         public void Initialize()
@@ -178,6 +189,63 @@ namespace HarvestGrid.Leaderboard
         private void OnRetryClicked()
         {
             LoadLeaderboard(currentLevelId);
+        }
+
+        private void OnClaimRankRewardClicked()
+        {
+            if (isClaimingRankReward || currentPlayFabPlayerEntry == null)
+                return;
+
+            int rank = currentPlayFabPlayerEntry.Rank;
+            if (CoinRewardManager.CalculateTop50Reward(rank) <= 0)
+                return;
+
+            isClaimingRankReward = true;
+            if (claimRewardButton != null) claimRewardButton.interactable = false;
+            if (claimRewardButtonText != null) claimRewardButtonText.text = "Đang nhận...";
+
+            CoinRewardManager.GetOrCreate().ClaimLeaderboardTop50Reward(
+                currentLevelId,
+                result =>
+                {
+                    isClaimingRankReward = false;
+                    if (result != null && result.Success && (result.Granted || result.AlreadyClaimed))
+                    {
+                        if (claimRewardButton != null) claimRewardButton.interactable = false;
+                        if (claimRewardButtonText != null) claimRewardButtonText.text = "Đã nhận thưởng";
+                    }
+                    else
+                    {
+                        UpdateClaimRewardButton(currentPlayFabPlayerEntry);
+                    }
+                },
+                showPopup: true);
+        }
+
+        private void UpdateClaimRewardButton(LeaderboardEntryData playFabEntry)
+        {
+            currentPlayFabPlayerEntry = playFabEntry;
+
+            if (claimRewardButton == null)
+                return;
+
+            if (playFabEntry == null || playFabEntry.CompletionTime <= 0f)
+            {
+                claimRewardButton.gameObject.SetActive(false);
+                return;
+            }
+
+            int potentialReward = CoinRewardManager.CalculateTop50Reward(playFabEntry.Rank);
+            if (potentialReward <= 0)
+            {
+                claimRewardButton.gameObject.SetActive(false);
+                return;
+            }
+
+            claimRewardButton.gameObject.SetActive(true);
+            claimRewardButton.interactable = !isClaimingRankReward;
+            if (claimRewardButtonText != null)
+                claimRewardButtonText.text = $"Nhận +{potentialReward} Coins (Top {playFabEntry.Rank})";
         }
 
         /// <summary>
@@ -303,6 +371,8 @@ namespace HarvestGrid.Leaderboard
 
         private void ResetPlayerBanner(LeaderboardEntryData playerEntry)
         {
+            UpdateClaimRewardButton(playerEntry);
+
             if (playerBannerContainer == null) return;
 
             string myUsername = LeaderboardManager.HasInstance
@@ -607,6 +677,41 @@ namespace HarvestGrid.Leaderboard
                     playerBestTimeText.alignment = TextAlignmentOptions.Right;
                     playerBestTimeText.color = new Color(0.35f, 0.22f, 0.12f);
                 }
+            }
+
+            // 4b. Top 50 Claim Reward Button (only shown when PlayFab rank is 1..50)
+            if (claimRewardButton == null)
+            {
+                var claimGo = window.transform.Find("ClaimRankRewardBtn")?.gameObject;
+                if (claimGo == null)
+                {
+                    claimGo = new GameObject("ClaimRankRewardBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+                    claimGo.transform.SetParent(window.transform, false);
+                    var clRect = claimGo.GetComponent<RectTransform>();
+                    clRect.anchorMin = new Vector2(0.5f, 1f);
+                    clRect.anchorMax = new Vector2(0.5f, 1f);
+                    clRect.pivot = new Vector2(0.5f, 1f);
+                    clRect.anchoredPosition = new Vector2(0f, -310f);
+                    clRect.sizeDelta = new Vector2(460f, 54f);
+                    claimGo.GetComponent<Image>().color = new Color(0.30f, 0.62f, 0.26f, 1f);
+
+                    var clTxtGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    clTxtGo.transform.SetParent(claimGo.transform, false);
+                    var clTxtRect = clTxtGo.GetComponent<RectTransform>();
+                    clTxtRect.anchorMin = Vector2.zero;
+                    clTxtRect.anchorMax = Vector2.one;
+                    clTxtRect.sizeDelta = Vector2.zero;
+                    claimRewardButtonText = clTxtGo.GetComponent<TextMeshProUGUI>();
+                    claimRewardButtonText.text = "Nhận thưởng Top 50";
+                    claimRewardButtonText.alignment = TextAlignmentOptions.Center;
+                    claimRewardButtonText.fontSize = 24f;
+                    claimRewardButtonText.fontStyle = FontStyles.Bold;
+                    claimRewardButtonText.color = Color.white;
+                }
+                claimRewardButton = claimGo.GetComponent<Button>();
+                if (claimRewardButtonText == null)
+                    claimRewardButtonText = claimGo.GetComponentInChildren<TextMeshProUGUI>();
+                claimRewardButton.gameObject.SetActive(false);
             }
 
             // 5. Scroll View for rows

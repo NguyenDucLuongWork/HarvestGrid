@@ -146,7 +146,7 @@ namespace HarvestGrid.Managers.Auth
                                 return;
                             }
 
-                            Debug.Log($"{AuthErrorHandler.ContextRegister} Đăng ký thành công. PlayFabId={result.PlayFabId}");
+                            Debug.Log($"{AuthErrorHandler.ContextRegister} Account Created. PlayFabId={result.PlayFabId}");
                             string registeredUsername = result.Username ?? username;
 
                             if (DataPersistenceManager.HasInstance)
@@ -161,13 +161,25 @@ namespace HarvestGrid.Managers.Auth
                                 }
                             }
 
-                            onSuccess?.Invoke(new AuthResult
-                            {
-                                PlayerId = result.PlayFabId,
-                                Username = registeredUsername,
-                                SessionToken = result.SessionTicket,
-                                Method = AuthMethod.Register
-                            });
+                            // Cấp thưởng mặc định 50 Coins lần đầu qua PlayFab CloudScript (server xác minh tài khoản thực sự mới)
+                            AuthSession.Set(result.PlayFabId, registeredUsername, result.SessionTicket, isNewUser: true);
+                            CoinRewardManager.GetOrCreate().ClaimRegisterWelcomeReward(
+                                rewardResult =>
+                                {
+                                    bool claimed = rewardResult != null && rewardResult.HasClaimedInitialCoins;
+                                    // Giữ đúng hành vi hiện tại: xóa phiên tạm để người chơi đăng nhập lại ở LoginPanel
+                                    AuthSession.Clear();
+                                    onSuccess?.Invoke(new AuthResult
+                                    {
+                                        PlayerId = result.PlayFabId,
+                                        Username = registeredUsername,
+                                        SessionToken = result.SessionTicket,
+                                        Method = AuthMethod.Register,
+                                        IsNewUser = true,
+                                        HasClaimedInitialCoins = claimed
+                                    });
+                                },
+                                showPopup: false);
                         }
                         catch (Exception ex)
                         {
@@ -403,7 +415,7 @@ namespace HarvestGrid.Managers.Auth
 
                 Debug.Log($"{contextTag} Đăng nhập PlayFab thành công. PlayFabId={result.PlayFabId}, NewlyCreated={result.NewlyCreated}");
 
-                AuthSession.Set(result.PlayFabId, resolvedUsername, result.SessionTicket);
+                AuthSession.Set(result.PlayFabId, resolvedUsername, result.SessionTicket, isNewUser: result.NewlyCreated);
 
                 if (!DataPersistenceManager.HasInstance)
                 {
@@ -429,12 +441,27 @@ namespace HarvestGrid.Managers.Auth
                     }
 
                     Debug.Log($"{contextTag} Đồng bộ Cloud Save hoàn tất cho PlayFabId={result.PlayFabId}.");
+
+                    // Tài khoản vừa tạo mới (ví dụ Google NewlyCreated) -> server xác minh tuổi tài khoản & cấp 50 Coins 1 lần duy nhất.
+                    // Tài khoản đã tồn tại -> chỉ đồng bộ trạng thái HasClaimedInitialCoins + số dư CN từ PlayFab (không cấp lại).
+                    if (result.NewlyCreated)
+                    {
+                        Debug.Log($"{contextTag} Account Created (NewlyCreated=true). Requesting server-verified Initial Coin Reward...");
+                        CoinRewardManager.GetOrCreate().ClaimRegisterWelcomeReward(showPopup: true);
+                    }
+                    else
+                    {
+                        CoinRewardManager.GetOrCreate().SyncOnboardingStatusFromPlayFab();
+                    }
+
                     onSuccess?.Invoke(new AuthResult
                     {
                         PlayerId = result.PlayFabId,
                         Username = resolvedUsername,
                         SessionToken = result.SessionTicket,
-                        Method = method
+                        Method = method,
+                        IsNewUser = result.NewlyCreated,
+                        HasClaimedInitialCoins = AuthSession.HasClaimedInitialCoins
                     });
                 });
             }

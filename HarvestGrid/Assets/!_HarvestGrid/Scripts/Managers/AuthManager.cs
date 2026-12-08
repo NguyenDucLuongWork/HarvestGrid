@@ -98,6 +98,9 @@ namespace HarvestGrid.Managers
                 if (DataPersistenceManager.HasInstance)
                     DataPersistenceManager.Instance.ClearCurrentPlayer();
 
+                if (CoinRewardManager.HasInstance)
+                    CoinRewardManager.Instance.ClearSessionGuards();
+
                 AuthService?.Logout();
                 GoogleAuthProvider?.SignOut();
 

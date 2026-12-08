@@ -8,6 +8,8 @@ namespace HarvestGrid.Managers.Auth
         public string Username { get; set; }
         public string SessionToken { get; set; }
         public AuthMethod Method { get; set; } = AuthMethod.UsernamePassword;
+        public bool IsNewUser { get; set; }
+        public bool HasClaimedInitialCoins { get; set; }
     }
 
     public interface IAuthService
