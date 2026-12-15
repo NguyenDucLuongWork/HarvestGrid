@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelSO
   levelID: 0
   timeBudget: 80
-  money: 95
+  startingMoney: 95
+  coinReward: 10
   farmMono: {fileID: 2079700330430429769, guid: c4c81e499f94f0648b6f20e5e25b68a4, type: 3}
   storingSpaceSO: {fileID: 11400000, guid: ea19f1a60427b234d8d5c3e432c63839, type: 2}
   requiredCrops:
@@ -76,6 +77,6 @@ MonoBehaviour:
   - key: {fileID: 11400000, guid: dc19f61abfd56104cac96fc8fa41d5a0, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: 3b6831d8e06385b409a9fb85ab752cf9, type: 2}
-    value: 0.08333333
+    value: 0
   - key: {fileID: 11400000, guid: e7ae9fd4d0e1a3f44abace12cd02047e, type: 2}
     value: 0.08333333

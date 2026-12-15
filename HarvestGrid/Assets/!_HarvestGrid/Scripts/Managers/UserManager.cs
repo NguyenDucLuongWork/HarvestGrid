@@ -5,6 +5,7 @@ using LgTyLib.Modules.DataPersistence;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 
 public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
 {
@@ -69,6 +70,54 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
             DataPersistenceManager.Instance.SaveUserData(ActiveUsername);
     }
 
+    public bool GrantBeginnerCoinsOnGameEntry()
+    {
+        if (userData == null || !userData.beginner || userData.beginnerCoinsGranted)
+            return false;
+
+        userData.beginnerCoinsGranted = true;
+        if (!TryAddCoinsAndSave(5, out string error))
+        {
+            userData.beginnerCoinsGranted = false;
+            UnityEngine.Debug.LogError($"[UserManager] Could not save beginner coins: {error}", this);
+            return false;
+        }
+
+        UnityEngine.Debug.Log("[UserManager] Granted and saved 5 beginner coins.", this);
+        return true;
+    }
+
+    [ContextMenu("Development/Reset All Level Completions and Save")]
+    private void ResetAllLevelCompletionsAndSave()
+    {
+        if (userData == null)
+            Load();
+
+        if (!DataPersistenceManager.HasInstance)
+        {
+            UnityEngine.Debug.LogWarning("[UserManager] Cannot reset and save level completions: DataPersistenceManager is not available.", this);
+            return;
+        }
+
+        userData ??= new UserData();
+        userData.finishedLevels = new List<PlayTime>();
+
+        if (LevelsManager.HasInstance)
+            LevelsManager.Instance.LoadUserData(userData);
+
+        Save();
+        UnityEngine.Debug.Log("[UserManager] Reset all level completions and saved user data.", this);
+    }
+
+    [ContextMenu("Development/Set Beginner and Save")]
+    private void SetBeginnerAndSave()
+    {
+        userData ??= new UserData();
+        userData.beginner = true;
+        Save();
+        UnityEngine.Debug.Log("[UserManager] Beginner tutorial enabled and user data saved.", this);
+    }
+
     public void SaveUserData(ref UserData userData)
     {
         if (this.userData == null)
@@ -106,7 +155,8 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
     public void SetAuthoritativeCoins(int authoritativeCoins)
     {
         userData ??= new UserData();
-        userData.coin = Math.Max(0, authoritativeCoins);
+        int savedBeginnerBonus = userData.beginnerCoinsGranted ? 5 : 0;
+        userData.coin = Math.Max(0, authoritativeCoins) + savedBeginnerBonus;
 
         if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
             UIManager.Instance.homeViewSO.Data.userData = userData;

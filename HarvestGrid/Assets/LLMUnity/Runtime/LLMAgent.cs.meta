@@ -1,14 +1,5 @@
 fileFormatVersion: 2
 guid: b4326d5ae3b03ff55847035351559f4e
-MonoImporter:
-  externalObjects: {}
-  serializedVersion: 2
-  defaultReferences: []
-  executionOrder: 0
-  icon: {instanceID: 0}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
 AssetOrigin:
   serializedVersion: 1
   productId: 273604
@@ -16,3 +7,12 @@ AssetOrigin:
   packageVersion: 3.0.3
   assetPath: Assets/LLMUnity/Runtime/LLMAgent.cs
   uploadId: 876676
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 200
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

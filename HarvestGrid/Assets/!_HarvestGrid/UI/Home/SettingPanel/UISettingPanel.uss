@@ -119,3 +119,22 @@
     top: 50%;
     margin-top: -35px;
 }
+
+.pb {
+    padding: 0;
+}
+
+.settings-content {
+    width: 100%;
+    padding: 36px;
+}
+
+.btn.replay {
+    margin-top: 18px;
+    background-color: #7bc043;
+    border-color: #4d8a20;
+}
+
+.btn.replay:hover {
+    background-color: #8fd354;
+}

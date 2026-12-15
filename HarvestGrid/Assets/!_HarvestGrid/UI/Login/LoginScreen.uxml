@@ -1,0 +1,68 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="LoginScreen.uss" />
+    <ui:VisualElement name="login-root" class="login-screen">
+        <ui:VisualElement class="backdrop" picking-mode="Ignore" />
+        <ui:VisualElement class="backdrop-wash" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-content">
+            <ui:VisualElement name="login-view" class="auth-card">
+                <ui:VisualElement class="brand-lockup">
+                    <ui:Label text="HARVEST" class="brand-title" />
+                    <ui:Label text="GRID" class="brand-title brand-title-second" />
+                    <ui:VisualElement class="brand-divider"><ui:VisualElement class="divider-leaf" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="form-fields">
+                    <ui:VisualElement class="field-group">
+                        <ui:Label text="USERNAME" class="field-label" />
+                        <ui:TextField name="username-input" label="" class="auth-input" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="field-group">
+                        <ui:Label text="PASSWORD" class="field-label" />
+                        <ui:TextField name="password-input" label="" class="auth-input" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="login-status" class="status-message" />
+                <ui:Button name="login-button" text="LOG IN" class="button button-primary" />
+                <ui:VisualElement class="or-row"><ui:VisualElement class="or-line" /><ui:Label text="OR" class="or-label" /><ui:VisualElement class="or-line" /></ui:VisualElement>
+                <ui:Button name="guest-button" text="CONTINUE AS GUEST" class="button button-guest" />
+                <ui:Button name="google-button" text="CONTINUE WITH GOOGLE" class="button button-google" />
+                <ui:VisualElement class="card-footer">
+                    <ui:Label text="New to the valley?" class="footer-copy" />
+                    <ui:Button name="show-register-button" text="Create an account" class="link-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="register-view" class="auth-card" style="display: none;">
+                <ui:VisualElement class="brand-lockup">
+                    <ui:Label text="HARVEST" class="brand-title" />
+                    <ui:Label text="GRID" class="brand-title brand-title-second" />
+                    <ui:VisualElement class="brand-divider"><ui:VisualElement class="divider-leaf" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="card-heading">
+                    <ui:Label text="Start your story" class="card-title" />
+                    <ui:Label text="Create an account and grow your own little farm." class="card-caption" />
+                </ui:VisualElement>
+                <ui:VisualElement class="form-fields">
+                    <ui:VisualElement class="field-group">
+                        <ui:Label text="CHOOSE A USERNAME" class="field-label" />
+                        <ui:TextField name="register-username-input" label="" class="auth-input" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="field-group">
+                        <ui:Label text="PASSWORD" class="field-label" />
+                        <ui:TextField name="register-password-input" label="" class="auth-input" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="field-group">
+                        <ui:Label text="CONFIRM PASSWORD" class="field-label" />
+                        <ui:TextField name="confirm-password-input" label="" class="auth-input" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="register-status" class="status-message" />
+                <ui:Button name="create-account-button" text="CREATE ACCOUNT" class="button button-primary" />
+                <ui:VisualElement class="card-footer register-footer">
+                    <ui:Label text="Already have an account?" class="footer-copy" />
+                    <ui:Button name="back-to-login-button" text="Back to log in" class="link-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

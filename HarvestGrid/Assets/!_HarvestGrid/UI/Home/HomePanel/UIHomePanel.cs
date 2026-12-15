@@ -13,6 +13,9 @@ public class UIHomePanel : BindedPanel
 
     protected override object DataSource => so;
 
+    public VisualElement FindTutorialElement(string elementName) => root?.Q<VisualElement>(elementName);
+
+
     private Button btnPlay;
 
     private void OnEnable()

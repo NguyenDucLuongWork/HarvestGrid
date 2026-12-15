@@ -1,8 +1,7 @@
 ﻿using UnityEngine;
 
 /// <summary>
-/// Non-generic base so ItemInfoPanel can hold a single collection of mixed panel types
-/// (Dictionary<ItemUseType, ItemUsePanel>) and call Bind polymorphically.
+/// Non-generic base for storing mixed item-use panel types and binding them uniformly.
 /// </summary>
 public abstract class ItemUsePanel : MonoBehaviour
 {

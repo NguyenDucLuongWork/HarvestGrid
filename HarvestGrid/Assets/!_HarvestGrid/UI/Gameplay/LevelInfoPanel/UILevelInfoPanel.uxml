@@ -11,11 +11,13 @@
                             <ui:DataBinding property="text" data-source-path="LevelText" binding-mode="ToTarget" />
                         </Bindings>
                     </ui:Label>
-                    <ui:VisualElement class="time-bar-track">
+                    <ui:VisualElement name="time-bar-track" class="time-bar-track">
                         <ui:VisualElement name="time-bar-fill" class="time-bar-fill" />
+                        <ui:Label name="time-countdown" text="05:00" class="time-countdown" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
+                <ui:Label name="level-coin-reward" text="First clear: +10 coins" class="level-coin-reward" />
                 <ui:Button name="btn-Help" class="side-icon-btn">
                     <ui:Image name="img-help" class="side-icon-img" picking-mode="Ignore" />
                     <ui:Label name="lbl-help-fallback" text="💡" class="side-icon-fallback" picking-mode="Ignore" />
@@ -28,7 +30,13 @@
             </ui:VisualElement>
 
             <!-- Top-Right: Quick Menu Button -->
-            <ui:Button name="btn-QuickMenu" text="☰" class="quick-menu-btn" />
+            <ui:Button name="btn-QuickMenu" class="quick-menu-btn">
+                <ui:VisualElement class="quick-menu-icon" picking-mode="Ignore">
+                    <ui:VisualElement class="quick-menu-icon-bar" />
+                    <ui:VisualElement class="quick-menu-icon-bar" />
+                    <ui:VisualElement class="quick-menu-icon-bar" />
+                </ui:VisualElement>
+            </ui:Button>
         </ui:VisualElement>
 
         <!-- Quick Menu Modal Panel -->
@@ -44,6 +52,34 @@
                     <ui:Button name="btn-Setting" text="⚙ Setting" class="qm-btn qm-btn-setting" />
                     <ui:Button name="btn-Quit" text="🚪 Quit" class="qm-btn qm-btn-quit" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="help-sort-ad-overlay" class="help-sort-ad-overlay hidden">
+            <ui:VisualElement class="help-sort-ad-card">
+                <ui:Label text="Sponsored message" class="help-sort-ad-kicker" />
+                <ui:Label text="A little help from Sproutly Tools" class="help-sort-ad-title" />
+                <ui:Label text="Make room for more seeds, tools, and happy harvests!" class="help-sort-ad-copy" />
+                <ui:Label name="ad-countdown" text="Your short break ends in 5 seconds" class="help-sort-ad-countdown" />
+                <ui:Button name="btn-HelpSortExit" text="Continue" class="help-sort-exit hidden" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="win-result-overlay" class="result-overlay hidden">
+            <ui:VisualElement class="result-dialog result-dialog--win">
+                <ui:Label text="You Win!" class="result-title result-title--win" />
+                <ui:VisualElement class="result-time-card">
+                    <ui:Label text="Completion time" class="result-caption" />
+                    <ui:Label name="win-result-time" text="Time: 0m 0s" class="result-time-value" />
+                </ui:VisualElement>
+                <ui:Label name="win-result-reward" text="First completion reward: +10 coins" class="result-reward" />
+                <ui:Button name="btn-WinHome" text="Back Home" class="result-home-button result-home-button--win" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="lose-result-overlay" class="result-overlay hidden">
+            <ui:VisualElement class="result-dialog result-dialog--lose">
+                <ui:Label text="You Lose!" class="result-title result-title--lose" />
+                <ui:Label text="Time is up. Give it another try!" class="result-message" />
+                <ui:Button name="btn-LoseHome" text="Back Home" class="result-home-button result-home-button--lose" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

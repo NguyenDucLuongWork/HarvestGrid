@@ -407,3 +407,17 @@
 .rk.me .tm {
     color: #b8860b;
 }
+
+.lv-reward {
+    align-self: flex-start;
+    margin-top: 14px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 18px;
+    padding-right: 18px;
+    border-radius: 20px;
+    background-color: #fff1c9;
+    color: #62421d;
+    font-size: 28px;
+    -unity-font-style: bold;
+}

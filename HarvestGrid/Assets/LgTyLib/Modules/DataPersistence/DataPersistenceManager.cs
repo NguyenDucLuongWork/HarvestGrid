@@ -150,10 +150,10 @@ namespace LgTyLib.Modules.DataPersistence
         protected override void Awake()
         {
             base.Awake();
-            if (Instance == this && transform.parent == null)
-            {
-                DontDestroyOnLoad(gameObject);
-            }
+            //if (Instance == this && transform.parent == null)
+            //{
+            //    DontDestroyOnLoad(gameObject);
+            //}
         }
 
         public void OnEnable()

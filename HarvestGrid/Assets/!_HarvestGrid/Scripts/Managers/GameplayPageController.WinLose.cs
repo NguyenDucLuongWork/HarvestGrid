@@ -1,30 +1,26 @@
-using System;
 using HarvestGrid.Leaderboard;
 using HarvestGrid.Managers;
 using LgTyLib.Modules.DataPersistence;
-using TMPro;
 using UnityEngine;
 
 public partial class GameplayPageController
 {
     [Header("Optional Result Panels")]
-    public ItemInfoPanel itemInfoPanel;
     public RectTransform plantRequieContainer;
-    public RectTransform wonPanel;
-    public TextMeshProUGUI timeText;
-    public RectTransform losePanel;
 
     private bool isGameOver;
 
+    public bool IsGameOver => isGameOver;
+
     public void ShowItemInfo(Item item)
     {
-        if (itemInfoPanel == null || item == null)
+        if (item == null)
             return;
 
-        itemInfoPanel.Display(item);
-        itemInfoPanel.gameObject.SetActive(true);
+        UIItemInfoOverlay.ShowGlobalItemInfo(item);
     }
 
+    [ContextMenu("Win Game")]
     public void WinGame()
     {
         if (isGameOver)
@@ -35,14 +31,23 @@ public partial class GameplayPageController
         if (TimeManager.HasInstance)
             TimeManager.Instance.Pause();
 
-        if (timeText != null)
-            timeText.text = PassedTimeFormatted;
-
         if (UserManager.HasInstance && UserManager.Instance.userData == null)
             UserManager.Instance.Load();
 
         float finalTime = PassedTime;
         int levelId = LevelSO != null ? LevelSO.levelID : 0;
+        bool firstCompletion;
+        if (LevelsManager.HasInstance)
+        {
+            firstCompletion = !LevelsManager.Instance.IsLevelFinished(levelId);
+        }
+        else
+        {
+            int index = levelId;
+            var finished = UserManager.HasInstance ? UserManager.Instance.userData?.finishedLevels : null;
+            firstCompletion = finished == null || index < 0 || index >= finished.Count || finished[index] == null;
+        }
+        int coinReward = LevelSO != null ? Mathf.Max(0, LevelSO.coinReward) : 0;
 
         bool isNewBest = true;
         float previousBest = 0f;
@@ -72,22 +77,20 @@ public partial class GameplayPageController
             );
         }
 
-        // Thưởng +10 Coins khi hoàn thành Level hợp lệ (mỗi lần thắng sinh 1 completionId duy nhất,
-        // chỉ chạy đúng 1 lần nhờ cờ isGameOver và xác thực server-side qua PlayFab CloudScript).
-        string completionId = $"L{levelId}_{Guid.NewGuid():N}";
-        CoinRewardManager.GetOrCreate().ClaimLevelCompletionReward(levelId, completionId, showPopup: true);
-
-        if (wonPanel != null)
+        bool rewardGranted = false;
+        if (firstCompletion && coinReward > 0 && UserManager.HasInstance)
         {
-            wonPanel.gameObject.SetActive(true);
-
-            var leaderboardHandler = wonPanel.GetComponentInChildren<LevelCompletionLeaderboardHandler>(true);
-            if (leaderboardHandler != null)
+            if (!UserManager.Instance.TryAddCoinsAndSave(coinReward, out string saveError))
             {
-                leaderboardHandler.HandleLevelCompleted(levelId, finalTime, isNewBest, previousBest);
-                return;
+                Debug.LogError($"[GameplayPageController] Failed to save level reward for level {levelId}: {saveError}");
+            }
+            else
+            {
+                rewardGranted = true;
             }
         }
+
+        UILevelInfoPanel.ShowWin(PassedTimeFormatted, coinReward, rewardGranted);
 
         // Always ensure LeaderboardManager exists so level completion time is uploaded to PlayFab
         // even when WonPanel does not have LevelCompletionLeaderboardHandler attached.
@@ -104,8 +107,7 @@ public partial class GameplayPageController
         if (TimeManager.HasInstance)
             TimeManager.Instance.Pause();
 
-        if (losePanel != null)
-            losePanel.gameObject.SetActive(true);
+        UILevelInfoPanel.ShowLose();
     }
 
     public float PassedTime => Mathf.Max(0f, timeBudget - remainingTime);

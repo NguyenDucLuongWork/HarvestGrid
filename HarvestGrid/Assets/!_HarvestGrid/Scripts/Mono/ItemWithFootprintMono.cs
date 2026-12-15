@@ -33,6 +33,7 @@ public class ItemWithFootprintMono : MonoBehaviour
     public bool bought { get; private set;  }
     [SerializeField]
     private StoredObject storedObject;
+    public StoredObject StoredData => storedObject;
 
     public bool isAddedToInventory { get; private set; }
 
@@ -260,6 +261,25 @@ public class ItemWithFootprintMono : MonoBehaviour
             item.Start();
     }
 
+    public void InitializeSortView(StoredObject existing)
+    {
+        if (existing?.Item == null)
+            return;
+
+        bought = true;
+        isAddedToInventory = true;
+        item = existing.Item;
+        storedObject = existing;
+        rotated = existing.Rotated;
+        storedPivot = existing.Pivot;
+        image.sprite = item.Icon;
+        image.gameObject.transform.localRotation = Quaternion.Euler(0f, 0f, rotated * -90f);
+        OnDataFootprintChanged();
+        gridLayoutGroupHelper.HideImages();
+        image.SetNativeSize();
+        transform.localScale = Vector3.one;
+    }
+
     private void ApplyRotationAndFootprint(int rotation)
     {
         rotation = ((rotation % 4) + 4) % 4;
@@ -290,6 +310,14 @@ public class ItemWithFootprintMono : MonoBehaviour
     [ContextMenu("LateSnap")]
     public void LateSnap()
     {
+        if (!isActiveAndEnabled || !gameObject.activeInHierarchy)
+        {
+            var storingHelper = StoringSpaceManager.Instance?.gridLayoutGroupHelper;
+            if (storingHelper != null)
+                gridLayoutGroupHelper.Snap(storingHelper, (RectTransform)transform, storedPivot);
+            predictionVisual.Hide();
+            return;
+        }
 
         StartCoroutine(LateFixSnapNextFrame(transform, storedPivot));
     }

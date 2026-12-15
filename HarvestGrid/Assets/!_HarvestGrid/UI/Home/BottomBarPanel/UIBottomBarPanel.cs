@@ -25,6 +25,9 @@ public class UIBottomBarPanel : BindedPanel
     protected override object DataSource =>
         so != null ? so.bottomBar : null;
 
+    public VisualElement FindTutorialElement(string elementName) => root?.Q<VisualElement>(elementName);
+
+
     [UIAction("home")]
     public void OnHomeClicked()
     {

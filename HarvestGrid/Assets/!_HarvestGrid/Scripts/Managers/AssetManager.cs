@@ -11,12 +11,12 @@ public class AssetManager : BaseSingleton<AssetManager>
     protected override void Awake()
     {
         base.Awake();
-        if (transform.parent == null)
-        {
-            DontDestroyOnLoad(gameObject);
-        }
+        //if (transform.parent == null)
+        //{
+        //    DontDestroyOnLoad(gameObject);
+        //}
     }
-}
+
     [Header("AI knowledge catalog")]
     public List<PlantPrototype> plantPrototypes = new();
     public List<CropSO> cropAssets = new();
