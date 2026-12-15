@@ -26,6 +26,7 @@ public class AIHelper : BaseSingleton<AIHelper>
         public readonly List<GoalNeed> goals = new();
         public readonly Dictionary<Resource, int> resourceShortages = new();
         public readonly Dictionary<string, int> ownedItemCopies = new();
+        public readonly HashSet<string> ownedSeedCropIds = new(System.StringComparer.OrdinalIgnoreCase);
     }
 
     private AIRecommendation recommendation = new();
@@ -150,8 +151,12 @@ public class AIHelper : BaseSingleton<AIHelper>
 
             if (item.Uses == null) continue;
             foreach (ItemUse use in item.Uses)
+            {
                 if (use is ProviceResourceUse resourceUse)
                     AddValue(context.resourceShortages, resourceUse.Resource, -resourceUse.Amount);
+                else if (use is AddPlantUse addPlant && !string.IsNullOrEmpty(addPlant.PlantToAdd?.Crop?.CropID))
+                    context.ownedSeedCropIds.Add(addPlant.PlantToAdd.Crop.CropID);
+            }
         }
     }
 
@@ -168,6 +173,9 @@ public class AIHelper : BaseSingleton<AIHelper>
                 context.emptyFarmSlots++;
                 continue;
             }
+
+            if (!string.IsNullOrEmpty(plant.Crop?.CropID))
+                context.ownedSeedCropIds.Add(plant.Crop.CropID);
 
             if (plant.IsFullyGrown)
                 context.harvestablePlants++;
@@ -225,6 +233,7 @@ public class AIHelper : BaseSingleton<AIHelper>
             {
                 hasSeed = true;
                 Crop crop = add.PlantToAdd.Crop;
+                if (context.ownedSeedCropIds.Contains(crop.CropID)) continue;
                 int goalDeficit = 0;
                 foreach (GoalNeed goal in context.goals)
                     if (goal.cropId == crop.CropID && (goal.stars <= 2 || crop.Stars >= goal.stars))

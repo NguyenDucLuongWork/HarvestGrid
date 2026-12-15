@@ -38,6 +38,19 @@ public class ItemManager : BaseSingleton<ItemManager>, IDataPersistence
         return newItem;
     }
 
+    public ItemWithFootprintMono SpawnItemMonoForSort(StoredObject storedObject)
+    {
+        if (storedObject?.Item == null || itemWithFootprintPrefab == null || itemPlaceHolder == null)
+        {
+            Debug.LogWarning("[ItemManager] Cannot restore inventory item view for sorting: item, prefab, or placeholder is missing.", this);
+            return null;
+        }
+
+        ItemWithFootprintMono newItem = Instantiate(itemWithFootprintPrefab, itemPlaceHolder);
+        newItem.InitializeSortView(storedObject);
+        return newItem;
+    }
+
     #endregion
 
     #region Item Effects

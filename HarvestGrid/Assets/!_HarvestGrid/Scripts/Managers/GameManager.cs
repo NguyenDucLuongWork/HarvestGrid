@@ -42,7 +42,10 @@ public class GameManager : BaseSingleton<GameManager>
         await DownloadThenWarmup();
 
         if (UserManager.HasInstance)
+        {
             UserManager.Instance.Load();
+            UserManager.Instance.GrantBeginnerCoinsOnGameEntry();
+        }
 
         if (LevelsManager.HasInstance)
             LevelsManager.Instance.SyncLoadView();
@@ -58,6 +61,8 @@ public class GameManager : BaseSingleton<GameManager>
         {
             LoadHomePage();
         }
+
+        LevelsManager.Instance.Setup();
     }
 
     #region Page Navigation
@@ -147,6 +152,10 @@ public class GameManager : BaseSingleton<GameManager>
     {
         switch (page)
         {
+            case GamePage.Home:
+                UITutorialPanel.ShowIfBeginner();
+                break;
+
             case GamePage.Gameplay:
                 GameplayPageController.Instance.ToggleGameplay(true);
                 AIHelper.Instance.Setup();

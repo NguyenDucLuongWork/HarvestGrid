@@ -35,9 +35,9 @@ public class FarmSlot : ICloneable<FarmSlot>
         {
             if (plant != null && string.IsNullOrEmpty(plant.PlantID))
             {
-                Debug.LogWarning(
-                    $"[FarmSlot] Plant on slot '{slotID}' has an empty PlantID. Clearing plant reference."
-                );
+                //Debug.LogWarning(
+                //    $"[FarmSlot] Plant on slot '{slotID}' has an empty PlantID. Clearing plant reference."
+                //);
 
                 plant = null;
             }

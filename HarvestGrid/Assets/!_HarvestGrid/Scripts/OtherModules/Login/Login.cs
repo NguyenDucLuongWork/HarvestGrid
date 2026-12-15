@@ -1,576 +1,314 @@
 using System;
 using System.Text.RegularExpressions;
-using TMPro;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using HarvestGrid.Managers;
 using HarvestGrid.Managers.Auth;
-using HarvestGrid.UI.Common;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace HarvestGrid.UI
 {
+    /// <summary>Drives the UI Toolkit login and registration views.</summary>
+    [RequireComponent(typeof(UIDocument))]
     public class LoginUI : MonoBehaviour
     {
-        [Header("Navigation")]
-        [SerializeField] private string nextSceneName = "HomeScene";
-
-        [Header("Panels")]
-        [Tooltip("Panel chứa form đăng nhập (mặc định hiển thị)")]
-        [SerializeField] private GameObject loginPanel;
-        [Tooltip("Panel chứa form đăng ký (mặc định ẩn)")]
-        [SerializeField] private GameObject registerPanel;
-
-        [Header("Login UI References")]
-        [SerializeField] private TMP_InputField emailInput;
-        [SerializeField] private TMP_InputField passwordInput;
-        [SerializeField] private Button loginButton;
-        [Tooltip("Nút đăng nhập bằng tài khoản Google")]
-        [SerializeField] private Button googleLoginButton;
-        [Tooltip("Nút chuyển sang giao diện đăng ký")]
-        [SerializeField] private Button openRegisterButton;
-        [SerializeField] private TextMeshProUGUI messageText;
-        [SerializeField] private GameObject loadingIndicator;
-
-        [Header("Register UI References")]
-        [SerializeField] private TMP_InputField regUsernameInput;
-        [SerializeField] private TMP_InputField regPasswordInput;
-        [SerializeField] private TMP_InputField regConfirmPasswordInput;
-        [SerializeField] private Button submitRegisterButton;
-        [SerializeField] private Button backToLoginButton;
-        [SerializeField] private TextMeshProUGUI regMessageText;
-        [SerializeField] private GameObject regLoadingIndicator;
-
-        private readonly Color neutralColor = Color.white;
+        [SerializeField] private string nextSceneName = "GameScene";
 
         public AuthFlowState CurrentState { get; private set; } = AuthFlowState.Idle;
 
+        private UIDocument document;
+        private VisualElement root;
+        private VisualElement loginView;
+        private VisualElement registerView;
+        private TextField usernameField;
+        private TextField passwordField;
+        private TextField registerUsernameField;
+        private TextField registerPasswordField;
+        private TextField confirmPasswordField;
+        private Label loginStatus;
+        private Label registerStatus;
+        private Button loginButton;
+        private Button googleButton;
+        private Button guestButton;
+        private Button showRegisterButton;
+        private Button createAccountButton;
+        private Button backToLoginButton;
         private bool isSubmitting;
         private bool isNavigating;
         private int activeRequestId;
-        private AuthMethod activeLoginMethod = AuthMethod.UsernamePassword;
-
-        private bool hasRuntimeLoginListener;
-        private bool hasRuntimeGoogleLoginListener;
-        private bool hasRuntimeOpenRegisterListener;
-        private bool hasRuntimeSubmitRegisterListener;
-        private bool hasRuntimeBackToLoginListener;
-        private bool isDestroyed;
 
         private void Awake()
         {
-            if (passwordInput != null)
-                passwordInput.contentType = TMP_InputField.ContentType.Password;
+            document = GetComponent<UIDocument>();
 
-            if (regPasswordInput != null)
-                regPasswordInput.contentType = TMP_InputField.ContentType.Password;
+            // LoginScene previously rendered a uGUI login canvas. The new UXML owns the full screen.
+            GameObject legacyCanvas = GameObject.Find("LoginCanva");
+            if (legacyCanvas != null && legacyCanvas != gameObject)
+                legacyCanvas.SetActive(false);
+        }
 
-            if (regConfirmPasswordInput != null)
-                regConfirmPasswordInput.contentType = TMP_InputField.ContentType.Password;
-
-            if (loginButton != null && loginButton.onClick.GetPersistentEventCount() == 0)
+        private void Start()
+        {
+            root = document.rootVisualElement;
+            if (root == null)
             {
-                loginButton.onClick.AddListener(Login);
-                hasRuntimeLoginListener = true;
+                Debug.LogError("Login UXML did not create a root VisualElement.", this);
+                return;
             }
 
-            if (googleLoginButton != null && googleLoginButton.onClick.GetPersistentEventCount() == 0)
-            {
-                googleLoginButton.onClick.AddListener(LoginWithGoogle);
-                hasRuntimeGoogleLoginListener = true;
-            }
+            loginView = root.Q<VisualElement>("login-view");
+            registerView = root.Q<VisualElement>("register-view");
+            usernameField = root.Q<TextField>("username-input");
+            passwordField = root.Q<TextField>("password-input");
+            registerUsernameField = root.Q<TextField>("register-username-input");
+            registerPasswordField = root.Q<TextField>("register-password-input");
+            confirmPasswordField = root.Q<TextField>("confirm-password-input");
+            loginStatus = root.Q<Label>("login-status");
+            registerStatus = root.Q<Label>("register-status");
+            loginButton = root.Q<Button>("login-button");
+            googleButton = root.Q<Button>("google-button");
+            guestButton = root.Q<Button>("guest-button");
+            showRegisterButton = root.Q<Button>("show-register-button");
+            createAccountButton = root.Q<Button>("create-account-button");
+            backToLoginButton = root.Q<Button>("back-to-login-button");
 
-            if (passwordInput != null)
-                passwordInput.onSubmit.AddListener(OnPasswordSubmitted);
+            if (passwordField != null) passwordField.isPasswordField = true;
+            if (registerPasswordField != null) registerPasswordField.isPasswordField = true;
+            if (confirmPasswordField != null) confirmPasswordField.isPasswordField = true;
 
-            if (openRegisterButton != null && openRegisterButton.onClick.GetPersistentEventCount() == 0)
-            {
-                openRegisterButton.onClick.AddListener(OpenRegisterPanel);
-                hasRuntimeOpenRegisterListener = true;
-            }
+            if (loginButton != null) loginButton.clicked += Login;
+            if (googleButton != null) googleButton.clicked += LoginWithGoogle;
+            if (guestButton != null) guestButton.clicked += ContinueAsGuest;
+            if (showRegisterButton != null) showRegisterButton.clicked += OpenRegister;
+            if (createAccountButton != null) createAccountButton.clicked += Register;
+            if (backToLoginButton != null) backToLoginButton.clicked += OpenLogin;
 
-            if (backToLoginButton != null && backToLoginButton.onClick.GetPersistentEventCount() == 0)
-            {
-                backToLoginButton.onClick.AddListener(OpenLoginPanel);
-                hasRuntimeBackToLoginListener = true;
-            }
-
-            if (submitRegisterButton != null && submitRegisterButton.onClick.GetPersistentEventCount() == 0)
-            {
-                submitRegisterButton.onClick.AddListener(Register);
-                hasRuntimeSubmitRegisterListener = true;
-            }
-
-            if (regConfirmPasswordInput != null)
-                regConfirmPasswordInput.onSubmit.AddListener(OnRegConfirmPasswordSubmitted);
-
-            SetState(AuthFlowState.Idle);
-            SetLoginSubmitting(false);
-            SetRegisterSubmitting(false);
-            OpenLoginPanel();
-            ClearLoginStatus();
-            ClearRegisterStatus();
+            ShowLogin();
         }
 
         private void OnDestroy()
         {
-            isDestroyed = true;
             activeRequestId++;
-
-            if (hasRuntimeLoginListener && loginButton != null)
-                loginButton.onClick.RemoveListener(Login);
-
-            if (hasRuntimeGoogleLoginListener && googleLoginButton != null)
-                googleLoginButton.onClick.RemoveListener(LoginWithGoogle);
-
-            if (passwordInput != null)
-                passwordInput.onSubmit.RemoveListener(OnPasswordSubmitted);
-
-            if (hasRuntimeOpenRegisterListener && openRegisterButton != null)
-                openRegisterButton.onClick.RemoveListener(OpenRegisterPanel);
-
-            if (hasRuntimeBackToLoginListener && backToLoginButton != null)
-                backToLoginButton.onClick.RemoveListener(OpenLoginPanel);
-
-            if (hasRuntimeSubmitRegisterListener && submitRegisterButton != null)
-                submitRegisterButton.onClick.RemoveListener(Register);
-
-            if (regConfirmPasswordInput != null)
-                regConfirmPasswordInput.onSubmit.RemoveListener(OnRegConfirmPasswordSubmitted);
-        }
-
-        #region Navigation & Panel Switching
-
-        public void OpenRegisterPanel()
-        {
-            if (isSubmitting || isNavigating || AlertManager.IsOpen) return;
-
-            SetState(AuthFlowState.Idle);
-
-            if (loginPanel != null)
-                loginPanel.SetActive(false);
-
-            if (openRegisterButton != null)
-                openRegisterButton.gameObject.SetActive(false);
-
-            if (registerPanel != null)
-                registerPanel.SetActive(true);
-
-            if (regUsernameInput != null) regUsernameInput.text = string.Empty;
-            if (regPasswordInput != null) regPasswordInput.text = string.Empty;
-            if (regConfirmPasswordInput != null) regConfirmPasswordInput.text = string.Empty;
-
-            ClearRegisterStatus();
-            SetRegisterSubmitting(false);
-
-            if (regUsernameInput != null)
-                regUsernameInput.Select();
-        }
-
-        public void OpenLoginPanel()
-        {
-            if (isSubmitting || isNavigating || AlertManager.IsOpen) return;
-
-            SetState(AuthFlowState.Idle);
-
-            if (registerPanel != null)
-                registerPanel.SetActive(false);
-
-            if (loginPanel != null)
-                loginPanel.SetActive(true);
-
-            if (openRegisterButton != null)
-                openRegisterButton.gameObject.SetActive(true);
-
-            if (regPasswordInput != null) regPasswordInput.text = string.Empty;
-            if (regConfirmPasswordInput != null) regConfirmPasswordInput.text = string.Empty;
-
-            ClearLoginStatus();
-            SetLoginSubmitting(false);
-        }
-
-        #endregion
-
-        #region Login Logic
-
-        private void OnPasswordSubmitted(string _)
-        {
-            Login();
+            if (loginButton != null) loginButton.clicked -= Login;
+            if (googleButton != null) googleButton.clicked -= LoginWithGoogle;
+            if (guestButton != null) guestButton.clicked -= ContinueAsGuest;
+            if (showRegisterButton != null) showRegisterButton.clicked -= OpenRegister;
+            if (createAccountButton != null) createAccountButton.clicked -= Register;
+            if (backToLoginButton != null) backToLoginButton.clicked -= OpenLogin;
         }
 
         public void Login()
         {
-            if (isSubmitting || isNavigating || AlertManager.IsOpen) return;
-
-            try
+            if (isSubmitting || isNavigating) return;
+            string username = usernameField?.value?.Trim() ?? string.Empty;
+            string password = passwordField?.value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(username))
             {
-                string username = emailInput != null ? emailInput.text.Trim() : string.Empty;
-                string password = passwordInput != null ? passwordInput.text : string.Empty;
-
-                if (string.IsNullOrWhiteSpace(username))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Input", "Please enter your username.");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(password))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Input", "Please enter your password.");
-                    return;
-                }
-
-                if (AuthManager.Instance == null || AuthManager.Instance.AuthService == null)
-                {
-                    var sysErr = AuthErrorHandler.CreateSystemError(
-                        "Authentication service is not ready. Please try again later.",
-                        "AuthManager.Instance or AuthService is null during Login.");
-                    AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, sysErr);
-                    SetState(AuthFlowState.Failed);
-                    ShowAuthErrorAlert(sysErr, AuthMethod.UsernamePassword);
-                    return;
-                }
-
-                int reqId = ++activeRequestId;
-                activeLoginMethod = AuthMethod.UsernamePassword;
-                SetState(AuthFlowState.Loading);
-                SetLoginSubmitting(true);
-                ShowLoginStatus("Signing in, please wait...");
-
-                AuthManager.Instance.AuthService.Login(
-                    username,
-                    password,
-                    result => OnLoginSuccess(reqId, result),
-                    errorInfo => OnLoginError(reqId, errorInfo));
+                ShowStatus(loginStatus, "Please enter your username.", true);
+                return;
             }
-            catch (Exception ex)
+            if (string.IsNullOrEmpty(password))
             {
-                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextLogin);
-                AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, mapped, exception: ex);
-                SetState(AuthFlowState.Failed);
-                SetLoginSubmitting(false);
-                ClearLoginStatus();
-                ShowAuthErrorAlert(mapped, AuthMethod.UsernamePassword);
+                ShowStatus(loginStatus, "Please enter your password.", true);
+                return;
             }
+            if (AuthManager.Instance == null || AuthManager.Instance.AuthService == null)
+            {
+                ShowStatus(loginStatus, "Sign-in is not ready. Please try again.", true);
+                return;
+            }
+
+            int requestId = ++activeRequestId;
+            SetSubmitting(true);
+            CurrentState = AuthFlowState.Loading;
+            ShowStatus(loginStatus, "Welcome back! Signing you in…", false);
+            AuthManager.Instance.AuthService.Login(
+                username,
+                password,
+                result => OnLoginSuccess(requestId, result),
+                error => OnLoginError(requestId, error));
         }
 
         public void LoginWithGoogle()
         {
-            if (isSubmitting || isNavigating || AlertManager.IsOpen) return;
-
-            try
+            if (isSubmitting || isNavigating) return;
+            if (AuthManager.Instance == null)
             {
-                if (AuthManager.Instance == null || AuthManager.Instance.AuthService == null)
+                ShowStatus(loginStatus, "Sign-in is not ready. Please try again.", true);
+                return;
+            }
+
+            int requestId = ++activeRequestId;
+            SetSubmitting(true);
+            CurrentState = AuthFlowState.GoogleAuthenticating;
+            ShowStatus(loginStatus, "Connecting to Google…", false);
+            AuthManager.Instance.LoginWithGoogle(
+                result => OnLoginSuccess(requestId, result),
+                error => OnLoginError(requestId, error),
+                () =>
                 {
-                    var sysErr = AuthErrorHandler.CreateSystemError(
-                        "Authentication service is not ready. Please try again later.",
-                        "AuthManager.Instance or AuthService is null during Google Login.");
-                    AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, sysErr);
-                    SetState(AuthFlowState.Failed);
-                    ShowAuthErrorAlert(sysErr, AuthMethod.Google);
-                    return;
-                }
+                    if (requestId == activeRequestId)
+                    {
+                        CurrentState = AuthFlowState.PlayFabLoggingIn;
+                        ShowStatus(loginStatus, "Signing in securely…", false);
+                    }
+                });
+        }
 
-                int reqId = ++activeRequestId;
-                activeLoginMethod = AuthMethod.Google;
-                SetState(AuthFlowState.GoogleAuthenticating);
-                SetLoginSubmitting(true);
-                ShowLoginStatus("Authenticating with Google...");
-
-                AuthManager.Instance.LoginWithGoogle(
-                    result => OnLoginSuccess(reqId, result),
-                    errorInfo => OnLoginError(reqId, errorInfo),
-                    () => OnGoogleAuthCompleted(reqId));
-            }
-            catch (Exception ex)
+        public void ContinueAsGuest()
+        {
+            if (isSubmitting || isNavigating) return;
+            if (AuthManager.Instance == null)
             {
-                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextGoogleLogin);
-                AuthErrorHandler.LogError(AuthErrorHandler.ContextGoogleLogin, mapped, exception: ex);
-                SetState(AuthFlowState.Failed);
-                SetLoginSubmitting(false);
-                ClearLoginStatus();
-                ShowAuthErrorAlert(mapped, AuthMethod.Google);
-            }
-        }
-
-        private void OnGoogleAuthCompleted(int reqId)
-        {
-            if (isDestroyed || this == null || reqId != activeRequestId || isNavigating)
+                ShowStatus(loginStatus, "Guest profile storage is not ready. Please try again.", true);
                 return;
-
-            SetState(AuthFlowState.PlayFabLoggingIn);
-            ShowLoginStatus("Signing in to PlayFab...");
-        }
-
-        private void OnLoginSuccess(int reqId, AuthResult result)
-        {
-            if (isDestroyed || this == null || reqId != activeRequestId || isNavigating)
-                return;
-
-            try
-            {
-                isNavigating = true;
-                SetState(AuthFlowState.Success);
-                SetLoginSubmitting(false);
-                ClearLoginStatus();
-
-                if (!string.IsNullOrWhiteSpace(nextSceneName))
-                {
-                    SceneManager.LoadScene(nextSceneName);
-                }
             }
-            catch (Exception ex)
-            {
-                isNavigating = false;
-                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextLogin);
-                AuthErrorHandler.LogError(AuthErrorHandler.ContextLogin, mapped, exception: ex);
-                SetState(AuthFlowState.Failed);
-                SetLoginSubmitting(false);
-                ClearLoginStatus();
-                ShowAuthErrorAlert(mapped, activeLoginMethod);
-            }
-        }
 
-        private void OnLoginError(int reqId, AuthErrorInfo errorInfo)
-        {
-            if (isDestroyed || this == null || reqId != activeRequestId || isNavigating)
-                return;
-
-            bool isCancelled = errorInfo != null && errorInfo.IsCancelled;
-            SetState(isCancelled ? AuthFlowState.Cancelled : AuthFlowState.Failed);
-            SetLoginSubmitting(false);
-            ClearLoginStatus();
-
-            ShowAuthErrorAlert(errorInfo, activeLoginMethod);
-        }
-
-        #endregion
-
-        #region Register Logic
-
-        private void OnRegConfirmPasswordSubmitted(string _)
-        {
-            Register();
+            int requestId = ++activeRequestId;
+            SetSubmitting(true);
+            CurrentState = AuthFlowState.Loading;
+            ShowStatus(loginStatus, "Preparing your farm…", false);
+            AuthManager.Instance.LoginAsGuest(
+                result => OnLoginSuccess(requestId, result),
+                error => OnLoginError(requestId, error));
         }
 
         public void Register()
         {
-            if (isSubmitting || isNavigating || AlertManager.IsOpen) return;
+            if (isSubmitting || isNavigating) return;
+            string username = registerUsernameField?.value?.Trim() ?? string.Empty;
+            string password = registerPasswordField?.value ?? string.Empty;
+            string confirm = confirmPasswordField?.value ?? string.Empty;
 
-            try
+            if (username.Length < 3 || username.Length > 20 || !Regex.IsMatch(username, "^[a-zA-Z0-9_]+$"))
             {
-                string rawUsername = regUsernameInput != null ? regUsernameInput.text : string.Empty;
-                string username = rawUsername.Trim();
-                string password = regPasswordInput != null ? regPasswordInput.text : string.Empty;
-                string confirmPassword = regConfirmPasswordInput != null ? regConfirmPasswordInput.text : string.Empty;
-
-                if (string.IsNullOrWhiteSpace(username))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Input", "Please enter a username.");
-                    return;
-                }
-
-                if (username.Length < 3 || username.Length > 20)
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Username", "Username must be between 3 and 20 characters.");
-                    return;
-                }
-
-                if (!Regex.IsMatch(username, "^[a-zA-Z0-9_]+$"))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Username", "Username can only contain letters, numbers, and underscores (_).");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(password))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Input", "Please enter a password.");
-                    return;
-                }
-
-                if (password.Length < 6)
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Password", "Password must be at least 6 characters long.");
-                    return;
-                }
-
-                if (password.Length > 100)
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Password", "Password cannot exceed 100 characters.");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(confirmPassword))
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Invalid Input", "Please confirm your password.");
-                    return;
-                }
-
-                if (password != confirmPassword)
-                {
-                    SetState(AuthFlowState.Failed);
-                    AlertManager.ShowWarning("Password Mismatch", "Passwords do not match.");
-                    return;
-                }
-
-                if (AuthManager.Instance == null || AuthManager.Instance.AuthService == null)
-                {
-                    var sysErr = AuthErrorHandler.CreateSystemError(
-                        "Registration service is not ready. Please try again later.",
-                        "AuthManager.Instance or AuthService is null during Register.");
-                    AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, sysErr);
-                    SetState(AuthFlowState.Failed);
-                    ShowAuthErrorAlert(sysErr, AuthMethod.Register);
-                    return;
-                }
-
-                int reqId = ++activeRequestId;
-                SetState(AuthFlowState.Loading);
-                SetRegisterSubmitting(true);
-                ShowRegisterStatus("Creating your account...");
-
-                AuthManager.Instance.AuthService.Register(
-                    username,
-                    password,
-                    result => OnRegisterSuccess(reqId, result),
-                    errorInfo => OnRegisterError(reqId, errorInfo));
-            }
-            catch (Exception ex)
-            {
-                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextRegister);
-                AuthErrorHandler.LogError(AuthErrorHandler.ContextRegister, mapped, exception: ex);
-                SetState(AuthFlowState.Failed);
-                SetRegisterSubmitting(false);
-                ClearRegisterStatus();
-                ShowAuthErrorAlert(mapped, AuthMethod.Register);
-            }
-        }
-
-        private void OnRegisterSuccess(int reqId, AuthResult result)
-        {
-            if (isDestroyed || this == null || reqId != activeRequestId)
+                ShowStatus(registerStatus, "Choose a username with 3–20 letters, numbers or underscores.", true);
                 return;
+            }
+            if (password.Length < 6 || password.Length > 100)
+            {
+                ShowStatus(registerStatus, "Your password must be at least 6 characters.", true);
+                return;
+            }
+            if (password != confirm)
+            {
+                ShowStatus(registerStatus, "Those passwords don't match yet.", true);
+                return;
+            }
+            if (AuthManager.Instance == null || AuthManager.Instance.AuthService == null)
+            {
+                ShowStatus(registerStatus, "Registration is not ready. Please try again.", true);
+                return;
+            }
 
-            Debug.Log($"{AuthErrorHandler.ContextRegister} Đăng ký thành công cho tài khoản: {result?.Username}");
-            SetState(AuthFlowState.Success);
-            SetRegisterSubmitting(false);
-            ClearRegisterStatus();
-
-            OpenLoginPanel();
-
-            if (emailInput != null && result != null)
-                emailInput.text = result.Username;
-
-            if (passwordInput != null)
-                passwordInput.text = string.Empty;
-
-            AlertManager.ShowSuccess(
-                "Account Created",
-                "Account created successfully! Please enter your password to sign in.",
-                () =>
+            int requestId = ++activeRequestId;
+            SetSubmitting(true);
+            CurrentState = AuthFlowState.Loading;
+            ShowStatus(registerStatus, "Planting the seeds for your account…", false);
+            AuthManager.Instance.AuthService.Register(
+                username,
+                password,
+                result =>
                 {
-                    if (!isDestroyed && passwordInput != null)
-                        passwordInput.Select();
+                    if (requestId != activeRequestId || this == null) return;
+                    SetSubmitting(false);
+                    CurrentState = AuthFlowState.Success;
+                    if (usernameField != null) usernameField.value = result?.Username ?? username;
+                    if (passwordField != null) passwordField.value = string.Empty;
+                    OpenLogin();
+                    ShowStatus(loginStatus, "Account created! Sign in to visit your farm.", false);
+                },
+                error =>
+                {
+                    if (requestId != activeRequestId || this == null) return;
+                    SetSubmitting(false);
+                    CurrentState = AuthFlowState.Failed;
+                    ShowStatus(registerStatus, FriendlyError(error), true);
                 });
         }
 
-        private void OnRegisterError(int reqId, AuthErrorInfo errorInfo)
+        public void OpenRegister()
         {
-            if (isDestroyed || this == null || reqId != activeRequestId)
-                return;
-
-            SetState(AuthFlowState.Failed);
-            SetRegisterSubmitting(false);
-            ClearRegisterStatus();
-
-            // Giữ nguyên dữ liệu người dùng đã nhập (username/password) khi có lỗi.
-            ShowAuthErrorAlert(errorInfo, AuthMethod.Register);
+            if (isSubmitting || isNavigating) return;
+            if (loginView != null) loginView.style.display = DisplayStyle.None;
+            if (registerView != null) registerView.style.display = DisplayStyle.Flex;
+            ClearStatus(loginStatus);
+            ClearStatus(registerStatus);
+            registerUsernameField?.Focus();
         }
 
-        #endregion
-
-        #region Helper Methods
-
-        private void SetState(AuthFlowState nextState)
+        public void OpenLogin()
         {
-            CurrentState = nextState;
+            if (loginView != null) loginView.style.display = DisplayStyle.Flex;
+            if (registerView != null) registerView.style.display = DisplayStyle.None;
+            ClearStatus(registerStatus);
+            usernameField?.Focus();
         }
 
-        private void SetLoginSubmitting(bool value)
+        private void ShowLogin()
+        {
+            if (loginView != null) loginView.style.display = DisplayStyle.Flex;
+            if (registerView != null) registerView.style.display = DisplayStyle.None;
+            ClearStatus(loginStatus);
+            ClearStatus(registerStatus);
+        }
+
+        private void OnLoginSuccess(int requestId, AuthResult result)
+        {
+            if (requestId != activeRequestId || this == null || isNavigating) return;
+            isNavigating = true;
+            SetSubmitting(false);
+            CurrentState = AuthFlowState.Success;
+            ShowStatus(loginStatus, "Your farm is ready!", false);
+            if (!string.IsNullOrWhiteSpace(nextSceneName))
+                SceneManager.LoadScene(nextSceneName);
+        }
+
+        private void OnLoginError(int requestId, AuthErrorInfo error)
+        {
+            if (requestId != activeRequestId || this == null || isNavigating) return;
+            SetSubmitting(false);
+            CurrentState = error != null && error.IsCancelled ? AuthFlowState.Cancelled : AuthFlowState.Failed;
+            ShowStatus(loginStatus, FriendlyError(error), true);
+        }
+
+        private static string FriendlyError(AuthErrorInfo error) =>
+            !string.IsNullOrWhiteSpace(error?.FriendlyMessage)
+                ? error.FriendlyMessage
+                : "Something went wrong. Please try again.";
+
+        private void SetSubmitting(bool value)
         {
             isSubmitting = value;
-
-            if (loginButton != null) loginButton.interactable = !value;
-            if (googleLoginButton != null) googleLoginButton.interactable = !value;
-            if (openRegisterButton != null) openRegisterButton.interactable = !value;
-            if (emailInput != null) emailInput.interactable = !value;
-            if (passwordInput != null) passwordInput.interactable = !value;
-
-            if (loadingIndicator != null) loadingIndicator.SetActive(value);
+            SetEnabled(loginButton, !value);
+            SetEnabled(googleButton, !value);
+            SetEnabled(guestButton, !value);
+            SetEnabled(showRegisterButton, !value);
+            SetEnabled(createAccountButton, !value);
+            SetEnabled(backToLoginButton, !value);
+            usernameField?.SetEnabled(!value);
+            passwordField?.SetEnabled(!value);
+            registerUsernameField?.SetEnabled(!value);
+            registerPasswordField?.SetEnabled(!value);
+            confirmPasswordField?.SetEnabled(!value);
         }
 
-        private void SetRegisterSubmitting(bool value)
+        private static void SetEnabled(VisualElement element, bool enabled) => element?.SetEnabled(enabled);
+
+        private static void ShowStatus(Label label, string message, bool isError)
         {
-            isSubmitting = value;
-
-            if (submitRegisterButton != null) submitRegisterButton.interactable = !value;
-            if (backToLoginButton != null) backToLoginButton.interactable = !value;
-            if (regUsernameInput != null) regUsernameInput.interactable = !value;
-            if (regPasswordInput != null) regPasswordInput.interactable = !value;
-            if (regConfirmPasswordInput != null) regConfirmPasswordInput.interactable = !value;
-
-            if (regLoadingIndicator != null) regLoadingIndicator.SetActive(value);
+            if (label == null) return;
+            label.text = message;
+            label.EnableInClassList("status-error", isError);
+            label.EnableInClassList("status-success", !isError);
+            label.style.display = DisplayStyle.Flex;
         }
 
-        private void ShowAuthErrorAlert(AuthErrorInfo errorInfo, AuthMethod method)
+        private static void ClearStatus(Label label)
         {
-            string title = AuthErrorHandler.GetAlertTitle(errorInfo, method);
-            AlertType alertType = AuthErrorHandler.GetAlertType(errorInfo);
-            string friendly = !string.IsNullOrWhiteSpace(errorInfo?.FriendlyMessage)
-                ? errorInfo.FriendlyMessage
-                : "Something went wrong. Please try again later.";
-
-            AlertManager.Show(title, friendly, alertType);
+            if (label == null) return;
+            label.text = string.Empty;
+            label.style.display = DisplayStyle.None;
         }
-
-        private void ShowLoginStatus(string statusMessage)
-        {
-            if (messageText == null) return;
-            messageText.gameObject.SetActive(!string.IsNullOrEmpty(statusMessage));
-            messageText.text = statusMessage;
-            messageText.color = neutralColor;
-        }
-
-        private void ClearLoginStatus()
-        {
-            if (messageText == null) return;
-            messageText.text = string.Empty;
-            messageText.gameObject.SetActive(false);
-        }
-
-        private void ShowRegisterStatus(string statusMessage)
-        {
-            if (regMessageText == null) return;
-            regMessageText.gameObject.SetActive(!string.IsNullOrEmpty(statusMessage));
-            regMessageText.text = statusMessage;
-            regMessageText.color = neutralColor;
-        }
-
-        private void ClearRegisterStatus()
-        {
-            if (regMessageText == null) return;
-            regMessageText.text = string.Empty;
-            regMessageText.gameObject.SetActive(false);
-        }
-
-        #endregion
     }
 }

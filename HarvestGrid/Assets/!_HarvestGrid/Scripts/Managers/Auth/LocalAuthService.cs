@@ -41,6 +41,7 @@ namespace HarvestGrid.Managers.Auth
                 {
                     Debug.Log($"{AuthErrorHandler.ContextLogin} Tạo UserData cục bộ mới cho {username}.");
                     DataPersistenceManager.Instance.UserData.username = username;
+                    DataPersistenceManager.Instance.UserData.beginner = true;
                     DataPersistenceManager.Instance.SaveUserData(username);
                 }
 

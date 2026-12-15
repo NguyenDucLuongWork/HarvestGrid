@@ -90,7 +90,7 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
         var storingSpace = StoringSpaceManager.Instance.StoringSpace;
 
         // Find all unplaced items (bought but not yet in inventory)
-        var allItems = FindObjectsByType<ItemWithFootprintMono>();
+        var allItems = FindObjectsByType<ItemWithFootprintMono>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         var unplacedItems = allItems.Where(i => i.bought && !i.isAddedToInventory).ToList();
 
         if (unplacedItems.Count == 0)
@@ -215,22 +215,66 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
     [ContextMenu("Sort All Items (Re-pack)")]
     public void SortAllItems()
     {
+        Debug.Log("[InventorySortUIMono] SortAllItems invoked.", this);
         if (InventoryManager.Instance == null || StoringSpaceManager.Instance == null)
+        {
+            Debug.LogWarning($"[InventorySortUIMono] Aborted: InventoryManager={InventoryManager.Instance != null}, StoringSpaceManager={StoringSpaceManager.Instance != null}.", this);
             return;
+        }
 
-        var allItems = FindObjectsByType<ItemWithFootprintMono>()
-            .Where(i => i.bought && i.Item != null)
+        var itemViews = FindObjectsByType<ItemWithFootprintMono>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList();
+        var inventoryItems = InventoryManager.Instance.Inventory?.Items;
+        foreach (StoredObject stored in inventoryItems ?? new List<StoredObject>())
+        {
+            if (stored?.Item == null || itemViews.Any(view => view.StoredData == stored))
+                continue;
+
+            ItemWithFootprintMono restoredView = ItemManager.HasInstance
+                ? ItemManager.Instance.SpawnItemMonoForSort(stored)
+                : null;
+            if (restoredView != null)
+            {
+                itemViews.Add(restoredView);
+                Debug.Log($"[InventorySortUIMono] Restored missing sort view for inventory item '{stored.Item.Name}'.", this);
+            }
+        }
+
+        var inventoryData = inventoryItems == null
+            ? new HashSet<StoredObject>()
+            : new HashSet<StoredObject>(inventoryItems.Where(item => item != null));
+        var missingInventoryViews = inventoryData
+            .Where(stored => !itemViews.Any(view => view.StoredData == stored))
             .ToList();
+        if (missingInventoryViews.Count > 0)
+        {
+            Debug.LogWarning($"[InventorySortUIMono] Aborted safely: could not restore sort views for {missingInventoryViews.Count} inventory items: {string.Join(", ", missingInventoryViews.Select(item => item.Item?.Name ?? "<no item>"))}.", this);
+            return;
+        }
+
+        var allItems = itemViews
+            .Where(view => view.Item != null &&
+                           (inventoryData.Contains(view.StoredData) || view.bought))
+            .ToList();
+        int inventoryCountBefore = inventoryItems?.Count ?? 0;
+        string viewStates = string.Join(", ", itemViews.Select(i =>
+            $"{i.Item?.Name ?? "<no item>"}(bought={i.bought}, inInventory={inventoryData.Contains(i.StoredData)}, stored={i.isAddedToInventory}, active={i.gameObject.activeInHierarchy})"));
+        string inventoryNames = string.Join(", ", inventoryItems?.Select(i => i?.Item?.Name ?? "<null>") ?? Enumerable.Empty<string>());
+        Debug.Log($"[InventorySortUIMono] Found {itemViews.Count} item views ({allItems.Count} matched to inventory or bought); inventory has {inventoryCountBefore}: [{inventoryNames}]. Views: [{viewStates}].", this);
 
         if (allItems.Count == 0)
+        {
+            Debug.LogWarning("[InventorySortUIMono] Aborted: no item views matched inventory data or the bought state.", this);
             return;
+        }
 
         isBatchSorting = true;
         ClearSuggestions();
+        bool sortSucceeded = false;
+        int placedCount = 0;
 
         // Snapshot the current layout so we can roll back if the sort fails.
         var snapshot = allItems
-            .Where(i => i.isAddedToInventory)
+            .Where(i => inventoryData.Contains(i.StoredData) || i.isAddedToInventory)
             .Select(i => (mono: i, rotation: i.Rotated, pivot: i.StorePivot))
             .ToList();
 
@@ -240,7 +284,7 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
             //    so the service starts from a clean, canonical state.
             foreach (var mono in allItems)
             {
-                if (mono.isAddedToInventory)
+                if (inventoryData.Contains(mono.StoredData) || mono.isAddedToInventory)
                     mono.RemoveFromInventory();
 
                 mono.SetRotateZero();
@@ -252,6 +296,7 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
             // 2. Calculate best packing.
             var storingSpace = StoringSpaceManager.Instance.StoringSpace;
             var suggestion = InventorySortService.CalculateBestSort(allItems, storingSpace, null);
+            Debug.Log($"[InventorySortUIMono] Sort plan: {suggestion?.Items?.Count ?? 0}/{allItems.Count} placements; unplaced={suggestion?.UnplacedItemsCount ?? -1}.", this);
 
             if (suggestion == null || suggestion.Items == null || suggestion.Items.Count < allItems.Count)
             {
@@ -270,9 +315,13 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
                 if (mono.PlaceFromSort(s.SuggestedRotation, s.SuggestedPivot))
                 {
                     placed.Add(mono);
+                    placedCount++;
+                    int currentInventoryCount = InventoryManager.Instance?.Inventory?.Items?.Count ?? 0;
+                    Debug.Log($"[InventorySortUIMono] Placed '{mono.Item.Name}' at {s.SuggestedPivot}, rotation={s.SuggestedRotation}; inventoryCount={currentInventoryCount}.", this);
                 }
                 else
                 {
+                    Debug.LogWarning($"[InventorySortUIMono] Placement failed for '{mono.Item.Name}' at {s.SuggestedPivot}, rotation={s.SuggestedRotation}.", this);
                     failed = true;
                     break;
                 }
@@ -291,12 +340,18 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
                 StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
                 RestoreSnapshot(allItems, snapshot);
             }
+            else
+            {
+                sortSucceeded = true;
+            }
         }
         finally
         {
             isBatchSorting = false;
             StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
             TriggerSortBest(); // clears ghosts if nothing is left unplaced
+            int inventoryCountAfter = InventoryManager.Instance?.Inventory?.Items?.Count ?? 0;
+            Debug.Log($"[InventorySortUIMono] SortAllItems finished: success={sortSucceeded}, placedThisRun={placedCount}, inventory={inventoryCountBefore}->{inventoryCountAfter}.", this);
         }
     }
 

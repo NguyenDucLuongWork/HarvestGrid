@@ -77,7 +77,7 @@ public class LevelEditorWindow : EditorWindow
 
     private LevelSO selected;
     private SerializedObject so;
-    private SerializedProperty levelIDProp, timeBudgetProp, moneyProp, farmMonoProp, storingSpaceSOProp;
+    private SerializedProperty levelIDProp, timeBudgetProp, farmMonoProp, storingSpaceSOProp;
     private ReorderableList cropList, itemList;
 
     private Vector2 listScroll, editScroll, previewScroll;
@@ -211,7 +211,6 @@ public class LevelEditorWindow : EditorWindow
         so = new SerializedObject(level);
         levelIDProp = so.FindProperty("levelID");
         timeBudgetProp = so.FindProperty("timeBudget");
-        moneyProp = so.FindProperty("money");
         farmMonoProp = so.FindProperty("farmMono");
         storingSpaceSOProp = so.FindProperty("storingSpaceSO");
 
@@ -629,7 +628,6 @@ public class LevelEditorWindow : EditorWindow
         EditorGUILayout.BeginVertical("box");
         EditorGUILayout.PropertyField(levelIDProp);
         EditorGUILayout.PropertyField(timeBudgetProp);
-        EditorGUILayout.PropertyField(moneyProp);
 
         EditorGUILayout.BeginHorizontal();
         EditorGUILayout.PropertyField(farmMonoProp);
@@ -933,14 +931,12 @@ public class LevelEditorWindow : EditorWindow
 
         NormalizeItemChances();
 
-        // 5. Auto time budget and money
+        // 5. Auto time budget
         int farmSlotCount = GetSlotCount(selected.farmMono);
         if (farmSlotCount <= 0) farmSlotCount = 4;
         float baseTimePerCrop = 15f;
         float calculatedTime = Mathf.Max(60f, (totalUnitsRequired / (float)farmSlotCount) * baseTimePerCrop * 2.2f + 40f);
         selected.timeBudget = Mathf.Round(calculatedTime / 10f) * 10f;
-        selected.money = Mathf.Clamp(50 + (proceduralFarmSlots * 5), 50, 300);
-
         SaveRowsToAsset();
         EditorUtility.SetDirty(selected);
         AssetDatabase.SaveAssets();

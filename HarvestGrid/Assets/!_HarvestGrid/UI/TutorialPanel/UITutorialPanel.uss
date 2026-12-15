@@ -1,35 +1,31 @@
-/* Full-screen tutorial root */
+/* Full-screen tutorial root remains transparent and click-through. */
 .tutorial-root {
     position: absolute;
     left: 0;
     top: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.35);
-    align-items: center;
-    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .hidden {
     display: none;
 }
 
-/* Each page fills 100% so you can position its card and arrow anywhere */
 .tutorial-page {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
-    align-items: center;
-    justify-content: center;
 }
 
-/* Main yellow-bordered cream card matching the reference */
+/* Main yellow-bordered cream card. The controller moves it away from its target. */
 .tutorial-card {
     position: relative;
-    width: 78%;
-    max-width: 760px;
+    width: 48%;
     padding: 40px 44px 32px 44px;
     background-color: #fdf2d6;
     border-width: 14px;
@@ -39,19 +35,18 @@
     align-items: stretch;
 }
 
-/* Red circular X button overlapping top-right corner */
 .btn-close {
     position: absolute;
-    top: -32px;
-    right: -32px;
-    width: 76px;
-    height: 76px;
-    border-radius: 38px;
+    top: 12px;
+    right: 12px;
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
     background-color: #e51c1c;
     border-width: 5px;
     border-color: #b80f0f;
     color: #ffffff;
-    font-size: 40px;
+    font-size: 32px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     padding: 0;
@@ -81,7 +76,6 @@
     margin-bottom: 32px;
 }
 
-/* Yellow/orange Next button at bottom-center */
 .btn-next {
     align-self: center;
     min-width: 260px;
@@ -106,4 +100,28 @@
 .btn-next:active {
     translate: 0 4px;
     border-bottom-width: 4px;
+}
+
+/* Bright focus fill and a larger halo make the active control easy to spot. */
+.tutorial-target-focus {
+    position: absolute;
+    border-width: 7px;
+    border-color: #fff27a;
+    border-radius: 22px;
+    background-color: rgba(255, 170, 0, 0.34);
+    transition-property: opacity, left, top, width, height;
+    transition-duration: 220ms;
+    transition-timing-function: ease-in-out;
+}
+
+.tutorial-target-halo {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    right: -14px;
+    bottom: -14px;
+    border-width: 6px;
+    border-color: #ff7b00;
+    border-radius: 30px;
+    background-color: rgba(255, 90, 0, 0.14);
 }

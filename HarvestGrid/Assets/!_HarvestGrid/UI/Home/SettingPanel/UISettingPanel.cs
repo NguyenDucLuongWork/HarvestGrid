@@ -19,6 +19,18 @@ public class UISettingPanel : BindedPanel
         }
     }
 
+    [UIAction("ReplayTutorial")]
+    public void ReplayTutorial()
+    {
+        UITutorialPanel tutorial = FindFirstObjectByType<UITutorialPanel>();
+        if (tutorial == null)
+        {
+            Debug.LogWarning("[UISettingPanel] Tutorial panel is not available in this scene.", this);
+            return;
+        }
+
+        tutorial.Show();
+    }
     protected override void OnBound()
     {
         base.OnBound();

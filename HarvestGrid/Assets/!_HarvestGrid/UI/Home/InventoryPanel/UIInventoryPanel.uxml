@@ -1,65 +1,80 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <ui:Style src="UIInventoryPanel.uss" />
-    <ui:VisualElement name="root" class="panel" picking-mode="Ignore">
+    <Style src="project://database/Assets/!_HarvestGrid/UI/Home/InventoryPanel/UIInventoryPanel.uss?fileID=7433441132597879392&amp;guid=6cefefc490628354daf2bb8f7118a3c0&amp;type=3#UIInventoryPanel"/>
+    <ui:VisualElement name="root" picking-mode="Ignore" class="panel">
         <ui:VisualElement name="inventory-stack" class="inventory-stack inventory-stack--closed">
-            <!-- Top Bar: Bag/Shop Toggle + Money (Left) | 2 Horizontal Scroll Lists: Crops (Top) & Items (Bottom) -->
             <ui:VisualElement class="top-bar-wrapper">
                 <ui:Button name="btn-ToggleDrawer" class="bag-money-btn">
-                    <ui:Label text="🏪" class="bag-btn-icon" />
+                    <ui:Label text="🏪" class="bag-btn-icon"/>
                     <ui:VisualElement class="money-row">
-                        <ui:Label text="💵" class="money-icon" />
+                        <ui:Label text="💵" class="money-icon"/>
                         <ui:Label name="lbl-money" text="1280" class="money-val">
                             <Bindings>
-                                <ui:DataBinding property="text" data-source-path="MoneyText" binding-mode="ToTarget" />
+                                <ui:DataBinding property="text" data-source-path="MoneyText" binding-mode="ToTarget"/>
                             </Bindings>
                         </ui:Label>
                     </ui:VisualElement>
                 </ui:Button>
-
                 <ui:VisualElement class="bar-lists-col">
-                    <ui:ScrollView name="scroll-Crops" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row" />
-                    <ui:ScrollView name="scroll-Items" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row" />
+                    <ui:ScrollView name="scroll-Crops" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row"/>
+                    <ui:ScrollView name="scroll-Items" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row"/>
                 </ui:VisualElement>
             </ui:VisualElement>
-
-            <!-- Slide-Up / Slide-Down Drawer: Shop + Storing Space -->
             <ui:VisualElement name="drawer-content" class="drawer-content">
-                <!-- Shop: full 1000 x 200, right on top of Storing Space -->
                 <ui:VisualElement class="top-shop-box">
-                    <ui:VisualElement name="shop-cards-row" class="shop-cards-row" />
+                    <ui:VisualElement name="shop-cards-row" class="shop-cards-row"/>
                 </ui:VisualElement>
-
-                <!-- Storing Space + Right Tools (Reroll + Temporary Holder): 1000 x 800, bottom = 0 -->
                 <ui:VisualElement class="storing-row-wrapper">
                     <ui:VisualElement class="storing-box">
-                        <ui:VisualElement name="storing-space-host" class="storing-space-host" />
+                        <ui:VisualElement name="storing-space-host" class="storing-space-host"/>
                     </ui:VisualElement>
-
                     <ui:VisualElement class="side-tools-col">
-                        <ui:Button name="btn-Reroll" text="↻" class="btn-reroll" />
+                        <ui:Button name="btn-Reroll" text="" class="btn-reroll">
+                            <ui:Image style="width: 100px; height: 100px; background-image: url(&quot;project://database/Assets/FreeButtonSet/Textures/icons/128x128/repeat.png?fileID=2800000&amp;guid=0ac274da743a5ab49a17c782a85c7f2d&amp;type=3#repeat&quot;); align-self: center;"/>
+                        </ui:Button>
                         <ui:VisualElement name="unstore-zone" class="unstore-zone">
-                            <ui:VisualElement name="holder-item-host" class="holder-item-host" />
+                            <ui:VisualElement name="holder-item-host" class="holder-item-host"/>
                             <ui:VisualElement class="holder-footer">
-                                <ui:Button name="btn-SwapBag" text="⇄" class="btn-swap-bag" />
-                                <ui:Label name="lbl-bag-count" text="" class="unstore-label" />
+                                <ui:Button name="btn-SwapBag" text="⇄" class="btn-swap-bag"/>
+                                <ui:Label name="lbl-bag-count" text="" class="unstore-label"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-
-        <!-- Floating Drag Ghost Layer -->
-        <ui:VisualElement name="drag-layer" class="drag-layer" picking-mode="Ignore" />
-
-        <!-- Reroll Sell Confirmation Overlay -->
+        <ui:VisualElement name="item-info-overlay" class="item-info-overlay hidden">
+            <ui:VisualElement class="item-info-dialog">
+                <ui:VisualElement class="item-info-header">
+                    <ui:Image name="item-info-icon" class="item-info-icon"/>
+                    <ui:VisualElement class="item-info-heading">
+                        <ui:Label name="item-info-title" text="Item information" class="item-info-title"/>
+                        <ui:VisualElement class="item-info-meta">
+                            <ui:Label name="item-info-duration" text="Duration: —" class="item-info-meta-label"/>
+                            <ui:Label name="item-info-price" text="Price: —" class="item-info-meta-label"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Button name="btn-CloseItemInfo" text="×" class="item-info-close"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="item-info-content">
+                    <ui:VisualElement class="item-info-footprint-section">
+                        <ui:Label text="Footprint" class="item-info-section-title"/>
+                        <ui:VisualElement name="item-info-footprint" class="item-info-footprint"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="item-info-uses-section">
+                        <ui:Label text="Effects" class="item-info-section-title"/>
+                        <ui:ScrollView name="item-info-uses-list" class="item-info-uses-list"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="drag-layer" picking-mode="Ignore" class="drag-layer"/>
         <ui:VisualElement name="reroll-confirm-overlay" class="confirm-overlay hidden">
             <ui:VisualElement class="confirm-dialog">
-                <ui:Label text="Sell Items to Reroll?" class="confirm-title" />
-                <ui:Label name="lbl-reroll-msg" text="Sell held items for half price to reroll the shop?" class="confirm-msg" />
+                <ui:Label text="Sell Items to Reroll?" class="confirm-title"/>
+                <ui:Label name="lbl-reroll-msg" text="Sell held items for half price to reroll the shop?" class="confirm-msg"/>
                 <ui:VisualElement class="confirm-btns">
-                    <ui:Button name="btn-ConfirmSellReroll" text="Sell &amp; Reroll" class="confirm-btn confirm-btn-yes" />
-                    <ui:Button name="btn-CancelSellReroll" text="Cancel" class="confirm-btn confirm-btn-no" />
+                    <ui:Button name="btn-ConfirmSellReroll" text="Sell &amp; Reroll" class="confirm-btn confirm-btn-yes"/>
+                    <ui:Button name="btn-CancelSellReroll" text="Cancel" class="confirm-btn confirm-btn-no"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

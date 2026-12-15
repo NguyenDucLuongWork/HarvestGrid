@@ -26,9 +26,6 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
     [Header("Page Objects")]
     public List<GameObject> gameplayRelated = new();
 
-    [Header("Tutorial")]
-    [SerializeField] private UITutorialPanel tutorialPanel;
-
     public void LoadGame(GameData gameData)
     {
         if (gameData == null)
@@ -58,6 +55,7 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
 
     public void SetupGameplay()
     {
+        ResetSharedScenePanels();
         isGameOver = false;
 
         if (gameplaySceneData != null && gameplaySceneData.level != null)
@@ -73,10 +71,6 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
                 StoringSpaceManager.Instance.SetData(levelSO.storingSpaceSO.storingSpace.Clone());
             }
 
-            if (InventoryManager.HasInstance && levelSO.money > 0)
-            {
-                InventoryManager.Instance.AddMoney(levelSO.money);
-            }
         }
         else
         {
@@ -91,8 +85,6 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
 
         StartCoroutine(LoadNextFrame());
 
-        ShowTutorialIfBeginner();
-
         if (AudioManager.HasInstance && AudioManager.Instance.audioLibSO != null && AudioManager.Instance.audioSettingsDataSO != null)
         {
             AudioManager.Instance.PlaySoundFXClip(
@@ -104,6 +96,22 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
         }
     }
 
+    private void ResetSharedScenePanels()
+    {
+        UIItemInfoOverlay.ResetForNewLevel();
+        UILevelInfoPanel.ResetForNewLevel();
+
+        // These scene objects belong to the older UGUI flow. Keep them hidden
+        // when Home and Gameplay reuse the same loaded scene.
+        string[] legacyPanelNames = { "ItemInfoPanel", "WonPanel", "LosePanel", "QuickMenuPanel" };
+        foreach (string panelName in legacyPanelNames)
+        {
+            GameObject panel = GameObject.Find(panelName);
+            if (panel != null)
+                panel.SetActive(false);
+        }
+    }
+
     public void ConsumeTime(float amount)
     {
         if (amount <= 0f || isGameOver)
@@ -112,7 +120,12 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
         remainingTime = Mathf.Max(0f, remainingTime - amount);
 
         if (remainingTime <= 0f)
+        {
+            if (levelSO != null && levelSO.levelID == 0 && UITutorialPanel.TryDeferLevelZeroTimeout())
+                return;
+
             LoseGame();
+        }
     }
 
     public void ResetTime()
@@ -129,7 +142,11 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
     {
         yield return null;
 
-        if (GameManager.HasInstance && GameManager.Instance.gameplaySceneDataSO != null && GameManager.Instance.gameplaySceneDataSO.toLoad)
+        bool loadingSavedGame = GameManager.HasInstance
+            && GameManager.Instance.gameplaySceneDataSO != null
+            && GameManager.Instance.gameplaySceneDataSO.toLoad;
+
+        if (loadingSavedGame)
         {
             Debug.Log("Loading...");
             GameManager.Instance.gameplaySceneDataSO.toLoad = false;
@@ -137,6 +154,15 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
             if (DataTransfer.HasInstance)
                 DataTransfer.Instance.toLoad = false;
         }
+        else if (InventoryManager.HasInstance && levelSO != null && levelSO.startingMoney > 0)
+        {
+            // Apply the level's starting funds after scene/save setup so the
+            // initial inventory sync cannot overwrite the grant.
+            InventoryManager.Instance.AddMoney(levelSO.startingMoney);
+        }
+
+        if (InventoryManager.HasInstance)
+            InventoryManager.Instance.SyncViewSO();
 
         TimeManager.Instance.StartTime();
     }
@@ -165,19 +191,4 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
         }
     }
 
-    private void ShowTutorialIfBeginner()
-    {
-        if (!UserManager.HasInstance || UserManager.Instance.userData == null || !UserManager.Instance.userData.beginner)
-            return;
-
-        UITutorialPanel panel = tutorialPanel != null
-            ? tutorialPanel
-            : FindFirstObjectByType<UITutorialPanel>(FindObjectsInactive.Include);
-
-        if (panel != null)
-            panel.Show();
-
-        UserManager.Instance.userData.beginner = false;
-        UserManager.Instance.Save();
-    }
 }

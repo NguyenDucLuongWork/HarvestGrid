@@ -19,6 +19,9 @@ public class UIInventoryPanel : BindedPanel
 
     protected override object DataSource => so;
 
+    public VisualElement FindTutorialElement(string elementName) => root?.Q<VisualElement>(elementName);
+
+
     private VisualElement inventoryStack;
     private ScrollView scrollCrops;
     private ScrollView scrollItems;
@@ -283,7 +286,10 @@ public class UIInventoryPanel : BindedPanel
     {
         if (draggedItem != null)
         {
+            int previousRotation = draggedItem.Rotated;
             RotateDraggedItem();
+            if (draggedItem != null && draggedItem.Rotated != previousRotation)
+                UITutorialPanel.NotifyTutorialStepAction(12);
             return;
         }
 
@@ -327,6 +333,7 @@ public class UIInventoryPanel : BindedPanel
 
         RebuildStoringSpace();
         SetStatus($"Rotated {selectedPlacedItem.ItemName}.");
+        UITutorialPanel.NotifyTutorialStepAction(12);
     }
 
     // ============================================================
@@ -489,7 +496,10 @@ public class UIInventoryPanel : BindedPanel
         }
 
         if (ShopManager.HasInstance)
+        {
             ShopManager.Instance.RerollShop();
+            NotifyTutorialRerollCompleted();
+        }
     }
 
     [UIAction("ConfirmSellReroll")]
@@ -512,13 +522,22 @@ public class UIInventoryPanel : BindedPanel
         UpdateBagCount();
 
         if (ShopManager.HasInstance)
+        {
             ShopManager.Instance.RerollShop();
+            NotifyTutorialRerollCompleted();
+        }
     }
 
     [UIAction("CancelSellReroll")]
     public void OnCancelSellRerollClicked()
     {
         rerollConfirmOverlay?.AddToClassList("hidden");
+    }
+
+    private void NotifyTutorialRerollCompleted()
+    {
+        UITutorialPanel.NotifyTutorialStepAction(7);
+        UITutorialPanel.NotifyTutorialStepAction(14);
     }
 
     private int CalculateHolderHalfPrice()
@@ -927,7 +946,10 @@ public class UIInventoryPanel : BindedPanel
 
         if (evt.button == 1)
         {
+            int previousRotation = draggedItem.Rotated;
             RotateDraggedItem();
+            if (draggedItem != null && draggedItem.Rotated != previousRotation)
+                UITutorialPanel.NotifyTutorialStepAction(12);
             return;
         }
 
@@ -1066,6 +1088,7 @@ public class UIInventoryPanel : BindedPanel
             RemoveItemFromInventory(draggedItem);
             selectedPlacedItem = null;
             SetStatus($"Moved {draggedItem.ItemName} to Bag.");
+            UITutorialPanel.NotifyTutorialStepAction(13);
         }
         else if (hasHoveredPivot && space.TryAddFootprint(fp, hoveredPivot))
         {
@@ -1098,6 +1121,7 @@ public class UIInventoryPanel : BindedPanel
                 so.Data.PlacedItems.Add(draggedItem);
                 SyncPlacedItemToInventory(draggedItem);
                 SetStatus($"Placed {draggedItem.ItemName} at ({hoveredPivot.x}, {hoveredPivot.y}).");
+                UITutorialPanel.NotifyTutorialStepAction(9);
             }
             else
             {

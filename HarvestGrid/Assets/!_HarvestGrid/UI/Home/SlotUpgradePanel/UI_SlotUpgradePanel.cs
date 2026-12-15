@@ -9,6 +9,8 @@ public class UI_SlotUpgradePanel : BindedPanel
 
     private FarmSlotMono targetSlot;
 
+    public VisualElement FindTutorialElement(string elementName) => root?.Q<VisualElement>(elementName);
+
     protected override object DataSource => so != null ? so.slotUpgrade : null;
 
     public void Open(FarmSlotMono slotMono)
@@ -87,6 +89,8 @@ public class UI_SlotUpgradePanel : BindedPanel
 
         if (UserManager.HasInstance)
             UserManager.Instance.Save();
+
+        UITutorialPanel.NotifyFarmSlotUpgradeAccepted();
 
         Debug.Log($"[UI_SlotUpgradePanel] Yes: slot {so.slotUpgrade.slotIndex}, new level {so.slotUpgrade.slotLevel + 1}, price {so.slotUpgrade.price}");
         targetSlot = null;

@@ -16,6 +16,27 @@ public class UILoadPanel : BindedPanel
     public VisualTreeAsset levelItemTemplate;
 
     protected override object DataSource => so != null ? so.loadView : null;
+    public VisualElement FindTutorialElement(string elementName)
+    {
+        if (root == null)
+            return null;
+
+        if (elementName == "tutorial-level-requirements-and-play")
+        {
+            ScrollView levels = root.Q<ScrollView>("levels-scroll");
+            if (levels != null)
+            {
+                foreach (VisualElement levelCard in levels.contentContainer.Children())
+                {
+                    Rect bounds = levelCard.worldBound;
+                    if (levelCard.panel != null && bounds.width > 0f && bounds.height > 0f)
+                        return levelCard;
+                }
+            }
+        }
+
+        return root.Q<VisualElement>(elementName);
+    }
 
     private void OnEnable()
     {
@@ -117,6 +138,7 @@ public class UILoadPanel : BindedPanel
     {
         var lvRoot = item.Q<VisualElement>("lv-root");
         var lblNum = item.Q<Label>("lbl-num");
+        var lblReward = item.Q<Label>("lbl-reward");
         var lblBadge = item.Q<Label>("lbl-badge");
         var reqScroll = item.Q<ScrollView>("req-scroll");
         var reqContainer = reqScroll != null ? reqScroll.contentContainer : item.Q<VisualElement>("req-container");
@@ -126,6 +148,11 @@ public class UILoadPanel : BindedPanel
         var rankBox = item.Q<VisualElement>("rank-box");
 
         if (lblNum != null) lblNum.text = data.levelId.ToString();
+        if (lblReward != null)
+        {
+            int coinReward = data.levelSO != null ? Mathf.Max(0, data.levelSO.coinReward) : 0;
+            lblReward.text = $"Coin reward: +{coinReward} coins";
+        }
 
         if (lblBadge != null && lvRoot != null)
         {
@@ -204,7 +231,10 @@ public class UILoadPanel : BindedPanel
         }
 
         if (lblTime != null)
-            lblTime.text = $"⏱ Time: {data.completionTime}";
+        {
+            int budgetSeconds = data.levelSO != null ? Mathf.CeilToInt(Mathf.Max(0f, data.levelSO.timeBudget)) : 0;
+            lblTime.text = $"⏱ Time: {budgetSeconds / 60:00}:{budgetSeconds % 60:00}";
+        }
 
         bool isLocked = data.status == LevelStatus.Locked;
 

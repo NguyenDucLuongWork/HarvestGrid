@@ -71,6 +71,49 @@ namespace HarvestGrid.Managers
                 onGoogleAuthCompleted);
         }
 
+        /// <summary>
+        /// Starts a persistent local guest profile. The generated username is stored per device,
+        /// so local saves remain attached to the same guest on later launches.
+        /// </summary>
+        public void LoginAsGuest(Action<AuthResult> onSuccess, Action<AuthErrorInfo> onError)
+        {
+            if (!AuthServiceReadyForGuest(onError))
+                return;
+
+            const string guestKey = "HarvestGrid.GuestProfileName";
+            string guestName = PlayerPrefs.GetString(guestKey, string.Empty);
+            if (string.IsNullOrWhiteSpace(guestName))
+            {
+                guestName = "Guest_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                PlayerPrefs.SetString(guestKey, guestName);
+                PlayerPrefs.Save();
+            }
+
+            SetPendingLogin(guestName);
+            new LocalAuthService().Login(
+                guestName,
+                string.Empty,
+                result =>
+                {
+                    OnLoginSucceeded?.Invoke(result);
+                    onSuccess?.Invoke(result);
+                },
+                onError);
+        }
+
+        private bool AuthServiceReadyForGuest(Action<AuthErrorInfo> onError)
+        {
+            if (AuthService != null && LgTyLib.Modules.DataPersistence.DataPersistenceManager.HasInstance)
+                return true;
+
+            var err = AuthErrorHandler.CreateSystemError(
+                "Guest profile storage is not ready. Please try again later.",
+                "AuthService or DataPersistenceManager is not ready during guest login.");
+            AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, err);
+            onError?.Invoke(err);
+            return false;
+        }
+
         public void LinkGoogleAccount(Action onSuccess, Action<AuthErrorInfo> onError)
         {
             if (AuthService == null)
@@ -105,27 +148,45 @@ namespace HarvestGrid.Managers
                 GoogleAuthProvider?.SignOut();
 
                 OnLoggedOut?.Invoke();
-
-                if (!string.IsNullOrEmpty(loginSceneName))
-                {
-                    if (LgTyLib.SceneManagement.SceneLoader.HasInstance)
-                    {
-                        LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(loginSceneName);
-                    }
-                    else
-                    {
-                        SceneManager.LoadScene(loginSceneName);
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning($"{AuthErrorHandler.ContextAuthManager} LoginSceneName chưa được cấu hình khi Logout.");
-                }
             }
             catch (Exception ex)
             {
                 var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextAuthManager);
                 AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, mapped, exception: ex);
+            }
+            finally
+            {
+                // Always return to login, even if a session cleanup/sign-out step fails.
+                LoadLoginScene();
+            }
+        }
+
+        private void LoadLoginScene()
+        {
+            var targetScene = string.IsNullOrWhiteSpace(loginSceneName) ? "LoginScene" : loginSceneName;
+
+            try
+            {
+                if (LgTyLib.SceneManagement.SceneLoader.HasInstance)
+                    LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(targetScene);
+                else
+                    SceneManager.LoadScene(targetScene);
+            }
+            catch (Exception ex)
+            {
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextAuthManager);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, mapped, exception: ex);
+
+                // Fall back to Unity's loader if the project's scene loader fails.
+                try
+                {
+                    SceneManager.LoadScene(targetScene);
+                }
+                catch (Exception fallbackException)
+                {
+                    var fallbackError = AuthErrorHandler.MapException(fallbackException, AuthErrorHandler.ContextAuthManager);
+                    AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, fallbackError, exception: fallbackException);
+                }
             }
         }
 

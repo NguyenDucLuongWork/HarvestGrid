@@ -33,8 +33,17 @@ namespace LgTyLib.Modules.ConsoleCommand
         static Dictionary<string, Info> Map => _map ??= Scan();
         public static IEnumerable<Info> All => Map.Values.OrderBy(c => c.Name);
 
+        public static bool TryGetInfo(string name, out Info info) =>
+            Map.TryGetValue(name ?? "", out info);
+
         /// <summary>Bind an instance so its [Command] instance methods can run (e.g. in OnEnable). Unregistered MonoBehaviours are auto-found in scene.</summary>
-        public static void Register(object target) => _targets.Add(target);
+        public static void Register(object target)
+        {
+            if (target == null) return;
+            _targets.RemoveAll(o => o == null || (o is UnityEngine.Object u && !u) || ReferenceEquals(o, target));
+            _targets.Add(target);
+        }
+
         public static void Unregister(object target) => _targets.Remove(target);
 
         /// <summary>Run a text line, e.g. "spawn Orc 3 1,0,2". Never throws; returns result or "error: ...".</summary>
@@ -137,18 +146,38 @@ namespace LgTyLib.Modules.ConsoleCommand
             }
         }
 
-        static List<string> Split(string line) // whitespace split, "quoted strings" kept together
+        static List<string> Split(string line) // whitespace split, "quoted strings" / 'single-quoted' / JSON {...} kept together
         {
             var r = new List<string>();
             var sb = new StringBuilder();
-            bool q = false;
+            char quote = '\0';
+            bool escaped = false;
             int d = 0; // depth inside {...} / [...] : kept verbatim (quotes included) so JSON survives
             foreach (var ch in line)
             {
-                if (ch == '"' && d == 0) q = !q;
-                else if (!q && (ch == '{' || ch == '[')) { d++; sb.Append(ch); }
-                else if (!q && (ch == '}' || ch == ']')) { d--; sb.Append(ch); }
-                else if (char.IsWhiteSpace(ch) && !q && d <= 0) { if (sb.Length > 0) { r.Add(sb.ToString()); sb.Clear(); } }
+                if (escaped)
+                {
+                    sb.Append(ch);
+                    escaped = false;
+                    continue;
+                }
+                if (ch == '\\' && d == 0 && quote != '\0')
+                {
+                    escaped = true;
+                    continue;
+                }
+                if ((ch == '"' || ch == '\'') && d == 0)
+                {
+                    if (quote == '\0') quote = ch;
+                    else if (quote == ch) quote = '\0';
+                    else sb.Append(ch);
+                }
+                else if (quote == '\0' && (ch == '{' || ch == '[')) { d++; sb.Append(ch); }
+                else if (quote == '\0' && (ch == '}' || ch == ']')) { d--; sb.Append(ch); }
+                else if (char.IsWhiteSpace(ch) && quote == '\0' && d <= 0)
+                {
+                    if (sb.Length > 0) { r.Add(sb.ToString()); sb.Clear(); }
+                }
                 else sb.Append(ch);
             }
             if (sb.Length > 0) r.Add(sb.ToString());

@@ -4,7 +4,8 @@
         <ui:VisualElement class="ph">
             <ui:Label text="⚙ Setting" class="ph-title" />
         </ui:VisualElement>
-        <ui:VisualElement class="pb">
+        <ui:ScrollView name="settings-scroll" class="pb" vertical-scroller-visibility="Auto">
+            <ui:VisualElement class="settings-content">
             <!-- generated:begin -->
             <ui:VisualElement class="row">
                 <ui:Label text="👆 Độ nhạy" class="row-label" />
@@ -40,7 +41,9 @@
                 </ui:Slider>
             </ui:VisualElement>
             <ui:Button name="btn-reset" text="Đặt lại mặc định" class="btn alt" />
+            <ui:Button name="btn-ReplayTutorial" text="Xem lại hướng dẫn" class="btn replay" />
             <!-- generated:end -->
-        </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:ScrollView>
     </ui:VisualElement>
 </ui:UXML>

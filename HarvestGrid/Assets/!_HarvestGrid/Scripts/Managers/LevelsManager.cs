@@ -25,7 +25,7 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
     public LevelSO SelectedLevel => SceneData != null ? SceneData.level : null;
 
-    private void Start()
+    public void Setup()
     {
         if (UserManager.HasInstance)
             UserManager.Instance.Load();

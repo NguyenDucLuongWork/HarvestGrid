@@ -52,7 +52,8 @@ public class LevelSO : ScriptableObject
 {
     [ContextData] public int levelID;
     [ContextData] public float timeBudget = 120f;
-    [ContextData] public int money = 50;
+    [ContextData, Min(0)] public int startingMoney = 50;
+    [ContextData, Min(0)] public int coinReward = 10;
     public FarmMono farmMono;
 
     public StoringSpaceSO storingSpaceSO;
