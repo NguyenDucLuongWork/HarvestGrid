@@ -1,0 +1,117 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/!_HarvestGrid/UI/TutorialPanel/UITutorialPanel.uss?fileID=7433441132597879392&amp;guid=a75d045b41409c2419c4ff56f267c5f5&amp;type=3#UITutorialPanel"/>
+    <ui:VisualElement name="tutorial-root" class="tutorial-root hidden">
+        <ui:VisualElement name="page-1" class="tutorial-page">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-1" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="1. Click on farm slot to unlock or upgrade." class="tip-body"/>
+                <ui:Button name="btn-next-1" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-2" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-2" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="2. Click on the Level button in the Home tab." class="tip-body"/>
+                <ui:Button name="btn-next-2" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-3" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-3" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="3. Each level has some requirements." class="tip-body"/>
+                <ui:Button name="btn-next-3" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-4" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-4" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="4. Each level also has a time limit." class="tip-body"/>
+                <ui:Button name="btn-next-4" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-5" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-5" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="5. Click on the bag icon to open the bag and shop." class="tip-body"/>
+                <ui:Button name="btn-next-5" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-6" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-6" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="6. Each level has a storing space that you can use." class="tip-body"/>
+                <ui:Button name="btn-next-6" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-7" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-7" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="7. Click on the info button to see item information." class="tip-body"/>
+                <ui:Button name="btn-next-7" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-8" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-8" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="8. Reroll if there is no suitable item. Be careful with the reroll price!" class="tip-body"/>
+                <ui:Button name="btn-next-8" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-9" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-9" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="9. Click here to buy." class="tip-body"/>
+                <ui:Button name="btn-next-9" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-10" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-10" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="10. After buying, the item goes to the temporary holder. Drag and drop it to the storing space to use it." class="tip-body"/>
+                <ui:Button name="btn-next-10" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-11" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-11" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="11. You can adjust it and rotate it if you want." class="tip-body"/>
+                <ui:Button name="btn-next-11" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-12" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-12" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="12. Click on the bag icon again to exit the bag." class="tip-body"/>
+                <ui:Button name="btn-next-12" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-13" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-13" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="13. Drag the item to the temporary holder to stop using it." class="tip-body"/>
+                <ui:Button name="btn-next-13" text="Next" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="page-14" class="tutorial-page hidden">
+            <ui:VisualElement class="tutorial-card">
+                <ui:Button name="btn-close-14" text="✕" class="btn-close"/>
+                <ui:Label text="Tips:" class="tip-header"/>
+                <ui:Label text="14. Now click reroll and you can sell the item." class="tip-body"/>
+                <ui:Button name="btn-next-14" text="Done" class="btn-next"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

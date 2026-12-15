@@ -35,7 +35,7 @@ public class ItemInShop : MonoBehaviour
 
     public void ShowInfo()
     {
-        GameplayScene.Instance.ShowItemInfo(itemMono.Item);
+        GameplayPageController.Instance.ShowItemInfo(itemMono.Item);
     }
 
     public void TryBuy()

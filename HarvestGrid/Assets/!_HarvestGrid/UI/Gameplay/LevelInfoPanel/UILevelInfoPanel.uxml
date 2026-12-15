@@ -1,0 +1,50 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="UILevelInfoPanel.uss" />
+    <ui:VisualElement name="root" class="hud-root" picking-mode="Ignore">
+        <!-- Top Bar (stays on top of screen) -->
+        <ui:VisualElement class="top-row" picking-mode="Ignore">
+            <!-- Top-Left: Level Pill + Help + Assistant -->
+            <ui:VisualElement class="top-left-col" picking-mode="Ignore">
+                <ui:VisualElement class="level-pill">
+                    <ui:Label name="lbl-level" text="16" class="level-number">
+                        <Bindings>
+                            <ui:DataBinding property="text" data-source-path="LevelText" binding-mode="ToTarget" />
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement class="time-bar-track">
+                        <ui:VisualElement name="time-bar-fill" class="time-bar-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:Button name="btn-Help" class="side-icon-btn">
+                    <ui:Image name="img-help" class="side-icon-img" picking-mode="Ignore" />
+                    <ui:Label name="lbl-help-fallback" text="💡" class="side-icon-fallback" picking-mode="Ignore" />
+                </ui:Button>
+
+                <ui:Button name="btn-Assistant" class="side-icon-btn side-icon-btn--cat">
+                    <ui:Image name="img-assistant" class="side-icon-img" picking-mode="Ignore" />
+                    <ui:Label name="lbl-assistant-fallback" text="🐱" class="side-icon-fallback" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- Top-Right: Quick Menu Button -->
+            <ui:Button name="btn-QuickMenu" text="☰" class="quick-menu-btn" />
+        </ui:VisualElement>
+
+        <!-- Quick Menu Modal Panel -->
+        <ui:VisualElement name="quick-menu-overlay" class="qm-overlay hidden">
+            <ui:VisualElement class="qm-dialog">
+                <ui:VisualElement class="qm-header">
+                    <ui:Label text="Menu" class="qm-title" />
+                    <ui:Button name="btn-CloseMenu" text="✕" class="qm-close-btn" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="qm-body">
+                    <ui:Button name="btn-Home" text="🏠 Home" class="qm-btn qm-btn-home" />
+                    <ui:Button name="btn-Setting" text="⚙ Setting" class="qm-btn qm-btn-setting" />
+                    <ui:Button name="btn-Quit" text="🚪 Quit" class="qm-btn qm-btn-quit" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -2,8 +2,11 @@ using LgTyLib.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
+using PlayFab;
+using PlayFab.ClientModels;
+using HarvestGrid.UI;
+using System.Text;
 
 namespace LgTyLib.Modules.DataPersistence
 {
@@ -19,6 +22,9 @@ namespace LgTyLib.Modules.DataPersistence
         private List<IUserDataPersistence> userDataPersistenceList;
         private SaveSlotId? activeSlot;
         private float sessionStartTime;
+        private string currentUsername;
+        private bool cloudSyncReady = false;
+        private const string CloudSavePrefix = "HG_SAVE_";
 
         // ── Events ───────────────────────────────────────────────────
         public static event Action<SaveSlotId> OnGameLoaded;
@@ -28,10 +34,126 @@ namespace LgTyLib.Modules.DataPersistence
         public static event Action OnUserDataLoaded;
         public static event Action OnUserDataSaved;
 
+
+        //create key
+        private static string EncodeKeyPart(string value)
+        {
+            return Convert.ToBase64String(
+                Encoding.UTF8.GetBytes(value)
+            ).TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        }
+
+        private static string DecodeKeyPart(string value)
+        {
+            value = value.Replace('-', '+').Replace('_', '/');
+
+            switch (value.Length % 4)
+            {
+                case 2: value += "=="; break;
+                case 3: value += "="; break;
+            }
+
+            return Encoding.UTF8.GetString(
+                Convert.FromBase64String(value)
+            );
+        }
+
+        private static string GetCloudSaveKey(SaveSlotId slot)
+        {
+            return CloudSavePrefix
+                + EncodeKeyPart(slot.playthroughId)
+                + "."
+                + EncodeKeyPart(slot.slotName);
+        }
+
+        // save cloud and ghi đè local
+        public void LoadCloudSaves(Action<bool> onComplete = null)
+        {
+            cloudSyncReady = false;
+
+            if (!AuthSession.IsAuthenticated)
+            {
+                Debug.LogError("Cannot sync: player is not authenticated.");
+                onComplete?.Invoke(false);
+                return;
+            }
+
+            PlayFabClientAPI.GetUserData(
+                new GetUserDataRequest(),
+                result =>
+                {
+                    try
+                    {
+                        foreach (var pair in result.Data)
+                        {
+                            if (!pair.Key.StartsWith(CloudSavePrefix))
+                                continue;
+
+                            string encoded = pair.Key.Substring(
+                                CloudSavePrefix.Length
+                            );
+
+                            string[] parts = encoded.Split('.');
+
+                            if (parts.Length != 2)
+                                continue;
+
+                            string playthroughId = DecodeKeyPart(parts[0]);
+                            string slotName = DecodeKeyPart(parts[1]);
+
+                            var slot = new SaveSlotId(
+                                playthroughId,
+                                slotName
+                            );
+
+                            GameData cloudData =
+                                JsonUtility.FromJson<GameData>(pair.Value.Value);
+
+                            if (cloudData == null)
+                            {
+                                Debug.LogWarning(
+                                    $"Invalid cloud save for {slot}."
+                                );
+                                continue;
+                            }
+
+                            // Cloud save overwrites the matching local slot.
+                            fileDataHandler.Save(slot, cloudData);
+
+                            Debug.Log($"Restored cloud save: {slot}");
+                        }
+
+                        cloudSyncReady = true;
+                        onComplete?.Invoke(true);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogError($"Cloud restore failed: {e}");
+                        onComplete?.Invoke(false);
+                    }
+                },
+                error =>
+                {
+                    Debug.LogError(
+                        $"Could not load cloud saves: {error.GenerateErrorReport()}"
+                    );
+
+                    // Do not upload local data if cloud loading failed.
+                    onComplete?.Invoke(false);
+                }
+            );
+        }
+
         // ── Lifecycle ────────────────────────────────────────────────
         protected override void Awake()
         {
             base.Awake();
+            if (Instance == this && transform.parent == null)
+            {
+                DontDestroyOnLoad(gameObject);
+            }
         }
 
         public void OnEnable()
@@ -59,12 +181,164 @@ namespace LgTyLib.Modules.DataPersistence
             }
 
             activeSlot = slot;
+            RefreshPersistenceLists();
 
             foreach (var dp in dataPersistenceList)
                 dp.LoadGame(gameData);
 
             Debug.Log($"Loaded {slot} successfully.");
             OnGameLoaded?.Invoke(slot);
+        }
+
+        /// <summary>Reads a save slot from disk without mutating active state or firing load events.</summary>
+        public GameData PeekSave(SaveSlotId slot)
+        {
+            return fileDataHandler != null ? fileDataHandler.Load(slot) : null;
+        }
+
+        public bool HasCurrentPlayer => !string.IsNullOrWhiteSpace(currentPlayerId);
+
+        private string currentPlayerId;
+
+
+        // playfab
+        public void SetCurrentPlayer(string playFabId, string username)
+        {
+            if (string.IsNullOrWhiteSpace(playFabId))
+            {
+                Debug.LogError("Cannot set current player: PlayFabId is empty.");
+                return;
+            }
+
+            currentPlayerId = playFabId;
+            currentUsername = username;
+        }
+
+        /// <summary>
+        /// Clears only in-memory player session references on Logout.
+        /// Does NOT delete saved local or cloud progress files.
+        /// </summary>
+        public void ClearCurrentPlayer()
+        {
+            currentPlayerId = null;
+            currentUsername = null;
+            cloudSyncReady = false;
+            activeSlot = null;
+            userData = null;
+            gameData = null;
+        }
+
+        public void LoadCurrentUserData()
+        {
+            if (string.IsNullOrWhiteSpace(currentPlayerId))
+            {
+                Debug.LogError("Cannot load user data: no current player.");
+                return;
+            }
+
+            RefreshPersistenceLists();
+
+            userData = fileDataHandler.LoadUserDataForPlayer(
+                currentPlayerId,
+                currentUsername
+            ) ?? new UserData();
+
+            foreach (var udp in userDataPersistenceList)
+                udp.LoadUserData(userData);
+
+            Debug.Log($"User data loaded for player {currentPlayerId}.");
+            OnUserDataLoaded?.Invoke();
+        }
+
+        public void SaveCurrentUserData()
+        {
+            TrySaveCurrentUserData(out _);
+        }
+
+        public bool TrySaveCurrentUserData(out string errorMessage)
+        {
+            errorMessage = null;
+
+            if (string.IsNullOrWhiteSpace(currentPlayerId))
+            {
+                errorMessage = "No active player profile found.";
+                Debug.LogError("Cannot save user data: no current player.");
+                return false;
+            }
+
+            if (fileDataHandler == null)
+            {
+                errorMessage = "Local file storage is not initialized.";
+                Debug.LogError("Cannot save user data: fileDataHandler is null.");
+                return false;
+            }
+
+            try
+            {
+                RefreshPersistenceLists();
+                userData ??= new UserData();
+
+                foreach (var udp in userDataPersistenceList)
+                    udp.SaveUserData(ref userData);
+
+                fileDataHandler.SaveUserDataForPlayer(currentPlayerId, userData);
+
+                Debug.Log($"User data saved for player {currentPlayerId}.");
+                OnUserDataSaved?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Failed to save player data to storage.";
+                Debug.LogError($"SaveCurrentUserData failed: {ex}");
+                return false;
+            }
+        }
+
+
+        private void UploadGameSaveToCloud(
+            SaveSlotId slot,
+            GameData data)
+        {
+            if (!cloudSyncReady || !AuthSession.IsAuthenticated)
+                return;
+
+            string json = JsonUtility.ToJson(data);
+
+            // Player Data has a per-value size limit.
+            // Reject oversized data instead of silently truncating it.
+            int byteCount = Encoding.UTF8.GetByteCount(json);
+
+            if (byteCount > 10 * 1024)
+            {
+                Debug.LogError(
+                    $"Save {slot} is too large for this Player Data approach: "
+                    + $"{byteCount} bytes. Use a suitable cloud file/object storage."
+                );
+                return;
+            }
+
+            string key = GetCloudSaveKey(slot);
+
+            PlayFabClientAPI.UpdateUserData(
+                new UpdateUserDataRequest
+                {
+                    Data = new Dictionary<string, string>
+                    {
+                        { key, json }
+                    }
+                },
+                result =>
+                {
+                    Debug.Log($"Cloud save uploaded: {slot}");
+                },
+                error =>
+                {
+                    Debug.LogError(
+                        $"Cloud upload failed: {error.GenerateErrorReport()}"
+                    );
+                }
+            );
         }
 
         /// <summary>
@@ -74,6 +348,7 @@ namespace LgTyLib.Modules.DataPersistence
         /// </summary>
         public void LoadUserData(string username)
         {
+            RefreshPersistenceLists();
             userData = fileDataHandler.LoadUserData(username) ?? new UserData();
 
             foreach (var udp in userDataPersistenceList)
@@ -93,6 +368,7 @@ namespace LgTyLib.Modules.DataPersistence
         public void SaveGame(SaveSlotId slot)
         {
             gameData ??= new GameData();
+            RefreshPersistenceLists();
 
             Debug.Log($"Saving to {slot}...");
 
@@ -105,6 +381,7 @@ namespace LgTyLib.Modules.DataPersistence
 
             fileDataHandler.Save(slot, gameData);
             activeSlot = slot;
+            UploadGameSaveToCloud(slot, gameData);
 
             Debug.Log($"Saved to {slot} successfully.");
             OnGameSaved?.Invoke(slot);
@@ -117,15 +394,47 @@ namespace LgTyLib.Modules.DataPersistence
         /// </summary>
         public void SaveUserData(string username)
         {
-            userData ??= new UserData();
+            TrySaveUserData(username, out _);
+        }
 
-            foreach (var udp in userDataPersistenceList)
-                udp.SaveUserData(ref userData);
+        public bool TrySaveUserData(string username, out string errorMessage)
+        {
+            errorMessage = null;
 
-            fileDataHandler.SaveUserData(username, userData);
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                errorMessage = "Invalid player username.";
+                Debug.LogError("Cannot save user data: username is empty.");
+                return false;
+            }
 
-            Debug.Log($"User data saved for {username}.");
-            OnUserDataSaved?.Invoke();
+            if (fileDataHandler == null)
+            {
+                errorMessage = "Local file storage is not initialized.";
+                Debug.LogError("Cannot save user data: fileDataHandler is null.");
+                return false;
+            }
+
+            try
+            {
+                RefreshPersistenceLists();
+                userData ??= new UserData();
+
+                foreach (var udp in userDataPersistenceList)
+                    udp.SaveUserData(ref userData);
+
+                fileDataHandler.SaveUserData(username, userData);
+
+                Debug.Log($"User data saved for {username}.");
+                OnUserDataSaved?.Invoke();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Failed to save player data to storage.";
+                Debug.LogError($"SaveUserData failed: {ex}");
+                return false;
+            }
         }
 
         // ── Delete ───────────────────────────────────────────────────
@@ -167,6 +476,12 @@ namespace LgTyLib.Modules.DataPersistence
         public UserData UserData => userData;
 
         // ── Internal ─────────────────────────────────────────────────
+
+        private void RefreshPersistenceLists()
+        {
+            dataPersistenceList = FindAllDataPersistences();
+            userDataPersistenceList = FindAllUserDataPersistences();
+        }
 
         private List<IDataPersistence> FindAllDataPersistences()
         {

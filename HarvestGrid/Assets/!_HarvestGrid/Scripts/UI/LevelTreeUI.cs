@@ -1,4 +1,4 @@
-﻿using LgTyLib.Core;
+using LgTyLib.Core;
 using LgTyLib.SceneManagement;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,7 +16,8 @@ public class LevelTreeUI : BaseSingleton<LevelTreeUI>
             {
                 GameManager.Instance.gameplaySceneDataSO.toLoad = false;
                 GameManager.Instance.gameplaySceneDataSO.level = level;
-                SceneLoader.Instance.LoadScene("GameplayScene");
+                if (GameManager.HasInstance)
+                    GameManager.Instance.LoadGameplayPage();
             }
         }
     }

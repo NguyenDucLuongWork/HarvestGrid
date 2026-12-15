@@ -1,0 +1,67 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="UIInventoryPanel.uss" />
+    <ui:VisualElement name="root" class="panel" picking-mode="Ignore">
+        <ui:VisualElement name="inventory-stack" class="inventory-stack inventory-stack--closed">
+            <!-- Top Bar: Bag/Shop Toggle + Money (Left) | 2 Horizontal Scroll Lists: Crops (Top) & Items (Bottom) -->
+            <ui:VisualElement class="top-bar-wrapper">
+                <ui:Button name="btn-ToggleDrawer" class="bag-money-btn">
+                    <ui:Label text="🏪" class="bag-btn-icon" />
+                    <ui:VisualElement class="money-row">
+                        <ui:Label text="💵" class="money-icon" />
+                        <ui:Label name="lbl-money" text="1280" class="money-val">
+                            <Bindings>
+                                <ui:DataBinding property="text" data-source-path="MoneyText" binding-mode="ToTarget" />
+                            </Bindings>
+                        </ui:Label>
+                    </ui:VisualElement>
+                </ui:Button>
+
+                <ui:VisualElement class="bar-lists-col">
+                    <ui:ScrollView name="scroll-Crops" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row" />
+                    <ui:ScrollView name="scroll-Items" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="bar-scroll-row" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Slide-Up / Slide-Down Drawer: Shop + Storing Space -->
+            <ui:VisualElement name="drawer-content" class="drawer-content">
+                <!-- Shop: full 1000 x 200, right on top of Storing Space -->
+                <ui:VisualElement class="top-shop-box">
+                    <ui:VisualElement name="shop-cards-row" class="shop-cards-row" />
+                </ui:VisualElement>
+
+                <!-- Storing Space + Right Tools (Reroll + Temporary Holder): 1000 x 800, bottom = 0 -->
+                <ui:VisualElement class="storing-row-wrapper">
+                    <ui:VisualElement class="storing-box">
+                        <ui:VisualElement name="storing-space-host" class="storing-space-host" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="side-tools-col">
+                        <ui:Button name="btn-Reroll" text="↻" class="btn-reroll" />
+                        <ui:VisualElement name="unstore-zone" class="unstore-zone">
+                            <ui:VisualElement name="holder-item-host" class="holder-item-host" />
+                            <ui:VisualElement class="holder-footer">
+                                <ui:Button name="btn-SwapBag" text="⇄" class="btn-swap-bag" />
+                                <ui:Label name="lbl-bag-count" text="" class="unstore-label" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Floating Drag Ghost Layer -->
+        <ui:VisualElement name="drag-layer" class="drag-layer" picking-mode="Ignore" />
+
+        <!-- Reroll Sell Confirmation Overlay -->
+        <ui:VisualElement name="reroll-confirm-overlay" class="confirm-overlay hidden">
+            <ui:VisualElement class="confirm-dialog">
+                <ui:Label text="Sell Items to Reroll?" class="confirm-title" />
+                <ui:Label name="lbl-reroll-msg" text="Sell held items for half price to reroll the shop?" class="confirm-msg" />
+                <ui:VisualElement class="confirm-btns">
+                    <ui:Button name="btn-ConfirmSellReroll" text="Sell &amp; Reroll" class="confirm-btn confirm-btn-yes" />
+                    <ui:Button name="btn-CancelSellReroll" text="Cancel" class="confirm-btn confirm-btn-no" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

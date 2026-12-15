@@ -80,7 +80,7 @@ public class ItemWithFootprintMono : MonoBehaviour
             storedObject.Rotated = rotated;
             storedObject.Pivot = storedPivot;
         }
-        StoringSpaceMono.Instance.AutoUpdateDataAndRefreshUI();
+        StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
         gridLayoutGroupHelper.HideImages();
         LateSnap();
         
@@ -154,7 +154,7 @@ public class ItemWithFootprintMono : MonoBehaviour
     private IEnumerator LateFixSnapNextFrame(Transform transformToSet, Vector2Int pivot)
     {
         yield return null; // wait 1 frame
-        gridLayoutGroupHelper.Snap(StoringSpaceMono.Instance.gridLayoutGroupHelper,
+        gridLayoutGroupHelper.Snap(StoringSpaceManager.Instance.gridLayoutGroupHelper,
             (RectTransform)transformToSet,
             pivot
             );
@@ -162,7 +162,7 @@ public class ItemWithFootprintMono : MonoBehaviour
     }
     public bool TryToSnapToStoringSpace()
     {
-        var storingHelper = StoringSpaceMono.Instance.gridLayoutGroupHelper;
+        var storingHelper = StoringSpaceManager.Instance.gridLayoutGroupHelper;
         // 1. Where would this land?
         if (!gridLayoutGroupHelper.TryComputeSnapCellIndex(storingHelper, out Vector2Int pivot))
         {
@@ -171,7 +171,7 @@ public class ItemWithFootprintMono : MonoBehaviour
         }
 
         // 2. Is that actually a legal placement per the footprint's real shape
-        if (!StoringSpaceMono.Instance.TryPlaceFootprint(item.Footprint, pivot))
+        if (!StoringSpaceManager.Instance.TryPlaceFootprint(item.Footprint, pivot))
         {
 
             HandleCannotSnap();
@@ -189,7 +189,7 @@ public class ItemWithFootprintMono : MonoBehaviour
         // Cannot snap
         if (!isAddedToInventory)
         {
-            transform.SetParent(InventoryMono.Instance.itemTemporaryHolder);
+            transform.SetParent(InventoryManager.Instance.itemTemporaryHolder);
             transform.localPosition = Vector3.zero;
             transform.localScale = Vector3.one * 0.6f;
             predictionVisual.Hide();
@@ -205,13 +205,17 @@ public class ItemWithFootprintMono : MonoBehaviour
         {
             ItemManager.Instance.SpawnItemWithoutClone(item);
             storedObject = new StoredObject(item, rotated, pivot);
-            InventoryMono.Instance.Inventory.AddItem(storedObject);
+            InventoryManager.Instance.Inventory.AddItem(storedObject);
             isAddedToInventory = true;
             this.transform.SetParent(ItemManager.Instance.itemPlaceHolder, true);
             transform.localScale = Vector3.one;
         }
         storedObject.Pivot = storedPivot;
         storedObject.Rotated = rotated;
+
+        // Start the progress timer when the item is snapped into the storing space.
+        if (item?.ProgressTimer != null)
+            item.Start();
     }
 
     public void ForceAddToInventory(StoredObject existing)
@@ -250,6 +254,10 @@ public class ItemWithFootprintMono : MonoBehaviour
         storedObject.Pivot = storedPivot;
         storedObject.Rotated = rotated;
         bought = true;
+
+        // Resume / start the progress timer when restoring from save.
+        if (item?.ProgressTimer != null)
+            item.Start();
     }
 
     private void ApplyRotationAndFootprint(int rotation)
@@ -268,10 +276,10 @@ public class ItemWithFootprintMono : MonoBehaviour
 
     private bool PlaceAndSnap(Vector2Int pivot)
     {
-        if (!StoringSpaceMono.Instance.TryPlaceFootprint(item.Footprint, pivot))
+        if (!StoringSpaceManager.Instance.TryPlaceFootprint(item.Footprint, pivot))
             return false;
 
-        var storingHelper = StoringSpaceMono.Instance.gridLayoutGroupHelper;
+        var storingHelper = StoringSpaceManager.Instance.gridLayoutGroupHelper;
         gridLayoutGroupHelper.Snap(storingHelper, (RectTransform)transform, pivot);
 
         storedPivot = pivot;
@@ -289,7 +297,7 @@ public class ItemWithFootprintMono : MonoBehaviour
     public void RemoveFromInventory()
     {
         Debug.Log("Removing Item");
-        InventoryMono.Instance.Inventory.RemoveItem(storedObject);
+        InventoryManager.Instance.Inventory.RemoveItem(storedObject);
         isAddedToInventory = false;
     }
 
@@ -330,7 +338,7 @@ public class ItemWithFootprintMono : MonoBehaviour
 
     public void SnapFootprintToRequiringWhileDragging()
     {
-        var storingHelper = StoringSpaceMono.Instance.gridLayoutGroupHelper;
+        var storingHelper = StoringSpaceManager.Instance.gridLayoutGroupHelper;
 
         // The ORIGINAL helper stays exactly where the drag put it —
         // it's only used to read the candidate pivot, never moved by us.
@@ -396,7 +404,7 @@ public class ItemWithFootprintMono : MonoBehaviour
             return false;
         }
 
-        if (!InventoryMono.Instance.RemoveMoney(price))
+        if (!InventoryManager.Instance.RemoveMoney(price))
         {
             // Not enough money
             Debug.Log("Have no enough money");
@@ -416,7 +424,7 @@ public class ItemWithFootprintMono : MonoBehaviour
     {
         ApplyRotationAndFootprint(targetRotation); // rotates from 0 -> targetRotation
 
-        if (!StoringSpaceMono.Instance.TryPlaceFootprint(item.Footprint, pivot))
+        if (!StoringSpaceManager.Instance.TryPlaceFootprint(item.Footprint, pivot))
             return false;
 
         AddToInventory(pivot);

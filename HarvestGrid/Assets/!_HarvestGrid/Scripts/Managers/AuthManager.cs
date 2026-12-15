@@ -3,6 +3,7 @@ using HarvestGrid.UI; // For AuthSession
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System;
+using PlayFab;
 using LgTyLib.Modules.DataPersistence;
 using HarvestGrid.Managers.Auth;
 
@@ -13,17 +14,29 @@ namespace HarvestGrid.Managers
         [Header("Config")]
         [SerializeField] private string loginSceneName = "LoginScene";
 
+        public event Action<AuthResult> OnLoginSucceeded;
         public event Action OnLoggedOut;
 
         public IAuthService AuthService { get; private set; }
+        public IGoogleAuthProvider GoogleAuthProvider { get; private set; }
 
         private string pendingUsername;
 
         protected override void Awake()
         {
             base.Awake();
-            // Initialize with Local Auth. Later this can be swapped to PlayFabAuthService.
-            AuthService = new LocalAuthService();
+            if (Instance == this && transform.parent == null)
+            {
+                DontDestroyOnLoad(gameObject);
+            }
+            AuthService = new PlayFabAuthService();
+            GoogleAuthProvider ??= GetComponent<IGoogleAuthProvider>() ?? GetComponentInChildren<IGoogleAuthProvider>();
+        }
+
+        public void RegisterGoogleAuthProvider(IGoogleAuthProvider provider)
+        {
+            GoogleAuthProvider = provider;
+            Debug.Log($"{AuthErrorHandler.ContextAuthManager} Đã gắn GoogleAuthProvider: {(provider != null ? provider.GetType().Name : "null")}");
         }
 
         public void SetPendingLogin(string username)
@@ -31,23 +44,88 @@ namespace HarvestGrid.Managers
             pendingUsername = username;
         }
 
+        public void LoginWithGoogle(
+            Action<AuthResult> onSuccess,
+            Action<AuthErrorInfo> onError,
+            Action onGoogleAuthCompleted = null)
+        {
+            if (AuthService == null)
+            {
+                var err = AuthErrorHandler.CreateSystemError(
+                    "Authentication service is not ready. Please try again later.",
+                    "AuthService is null in AuthManager.");
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, err);
+                onError?.Invoke(err);
+                return;
+            }
+
+            GoogleAuthProvider ??= GetComponent<IGoogleAuthProvider>() ?? GetComponentInChildren<IGoogleAuthProvider>();
+            AuthService.LoginWithGoogle(
+                GoogleAuthProvider,
+                result =>
+                {
+                    OnLoginSucceeded?.Invoke(result);
+                    onSuccess?.Invoke(result);
+                },
+                onError,
+                onGoogleAuthCompleted);
+        }
+
+        public void LinkGoogleAccount(Action onSuccess, Action<AuthErrorInfo> onError)
+        {
+            if (AuthService == null)
+            {
+                var err = AuthErrorHandler.CreateSystemError(
+                    "Authentication service is not ready. Please try again later.",
+                    "AuthService is null in AuthManager.");
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, err);
+                onError?.Invoke(err);
+                return;
+            }
+
+            GoogleAuthProvider ??= GetComponent<IGoogleAuthProvider>();
+            AuthService.LinkGoogleAccount(GoogleAuthProvider, onSuccess, onError);
+        }
+
         public void Logout()
         {
-            // Clear static session data
-            AuthSession.Clear();
-            AuthService?.Logout();
-            
-            // Notify systems to clean up
-            OnLoggedOut?.Invoke();
-            
-            // Navigate back to Login Scene
-            if (!string.IsNullOrEmpty(loginSceneName))
+            try
             {
-                LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(loginSceneName);
+                AuthSession.Clear();
+                PlayFabClientAPI.ForgetAllCredentials();
+                GameManager.ResetPendingLaunch();
+
+                if (DataPersistenceManager.HasInstance)
+                    DataPersistenceManager.Instance.ClearCurrentPlayer();
+
+                if (CoinRewardManager.HasInstance)
+                    CoinRewardManager.Instance.ClearSessionGuards();
+
+                AuthService?.Logout();
+                GoogleAuthProvider?.SignOut();
+
+                OnLoggedOut?.Invoke();
+
+                if (!string.IsNullOrEmpty(loginSceneName))
+                {
+                    if (LgTyLib.SceneManagement.SceneLoader.HasInstance)
+                    {
+                        LgTyLib.SceneManagement.SceneLoader.Instance.LoadScene(loginSceneName);
+                    }
+                    else
+                    {
+                        SceneManager.LoadScene(loginSceneName);
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"{AuthErrorHandler.ContextAuthManager} LoginSceneName chưa được cấu hình khi Logout.");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Debug.LogWarning("[AuthManager] LoginSceneName is not configured!");
+                var mapped = AuthErrorHandler.MapException(ex, AuthErrorHandler.ContextAuthManager);
+                AuthErrorHandler.LogError(AuthErrorHandler.ContextAuthManager, mapped, exception: ex);
             }
         }
 
@@ -55,31 +133,39 @@ namespace HarvestGrid.Managers
 
         public void LoadUserData(UserData data)
         {
-            // Called when DataPersistenceManager.LoadUserData is executed
-            AuthSession.Set(data.userId, data.username, "local_token_" + data.userId);
-            Debug.Log($"[AuthManager] Loaded Session for {data.username}");
+            if (data == null)
+            {
+                Debug.LogWarning($"{AuthErrorHandler.ContextAuthManager} LoadUserData nhận dữ liệu null.");
+                return;
+            }
+
+            if (!AuthSession.IsAuthenticated && !string.IsNullOrEmpty(data.userId))
+            {
+                AuthSession.Set(
+                    data.userId,
+                    data.username,
+                    "local_token_" + data.userId);
+            }
+
+            Debug.Log($"{AuthErrorHandler.ContextAuthManager} Loaded Session for {data.username}");
         }
 
         public void SaveUserData(ref UserData data)
         {
-            // Called when DataPersistenceManager.SaveUserData is executed
+            data ??= new UserData();
+
             if (string.IsNullOrEmpty(data.userId))
             {
-                // This is a new player!
                 data.userId = Guid.NewGuid().ToString();
                 data.username = pendingUsername;
-                Debug.Log($"[AuthManager] Generated new ID {data.userId} for new player {data.username}");
+                Debug.Log($"{AuthErrorHandler.ContextAuthManager} Generated new ID {data.userId} for new player {data.username}");
             }
-            else
+            else if (!string.IsNullOrEmpty(AuthSession.Username))
             {
-                if (!string.IsNullOrEmpty(AuthSession.Username))
-                {
-                    data.username = AuthSession.Username;
-                }
+                data.username = AuthSession.Username;
             }
 
-            // Sync session if saving a new player
-            if (string.IsNullOrEmpty(AuthSession.UserId))
+            if (string.IsNullOrEmpty(AuthSession.UserId) && !string.IsNullOrEmpty(data.userId))
             {
                 AuthSession.Set(data.userId, data.username, "local_token_" + data.userId);
             }

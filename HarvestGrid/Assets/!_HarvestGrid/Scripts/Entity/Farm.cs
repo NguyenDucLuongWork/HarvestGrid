@@ -1,4 +1,5 @@
-﻿using LgTyLib.Modules.DataPersistence;
+using GameJson;
+using LgTyLib.Modules.DataPersistence;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,6 +7,7 @@ using UnityEngine;
 [Serializable]
 public class Farm : ICloneable<Farm>
 {
+    [ContextData]
     [SerializeField]
     private List<FarmSlot> farmSlots;
     public List<FarmSlot> FarmSlots => farmSlots;
@@ -62,7 +64,7 @@ public class Farm : ICloneable<Farm>
     {
         foreach (FarmSlot slot in farmSlots)
         {
-            if (slot != null && slot.IsEmpty())
+            if (slot != null && slot.level > 0 && slot.IsEmpty())
             {
                 return slot;
             }
@@ -76,7 +78,7 @@ public class Farm : ICloneable<Farm>
         List<Plant> plant = new List<Plant>();
         foreach (FarmSlot slot in farmSlots)
         {
-            if (!slot.IsEmpty())
+            if (slot != null && slot.level > 0 && !slot.IsEmpty())
             {
                 plant.Add(slot.Plant);
             }

@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="footprint-root" class="footprint-card">
+        <ui:VisualElement name="footprint-visual" class="footprint-visual">
+            <ui:VisualElement name="footprint-grid" class="footprint-grid" picking-mode="Ignore" />
+            <ui:Image name="img-icon" class="footprint-icon" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,9 +14,9 @@ public class PlantRequiringPanel : MonoBehaviour
 
     private void Awake()
     {
-        if (SceneManager.GetActiveScene().name == "GameplayScene")
+        if (GameplayPageController.HasInstance && GameplayPageController.Instance.plantRequieContainer != null)
         {
-            gameObject.transform.SetParent(GameplayScene.Instance.plantRequieContainer);
+            gameObject.transform.SetParent(GameplayPageController.Instance.plantRequieContainer);
 
         }
         else

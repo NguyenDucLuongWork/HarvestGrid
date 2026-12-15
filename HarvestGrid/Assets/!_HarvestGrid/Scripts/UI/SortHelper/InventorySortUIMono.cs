@@ -33,9 +33,9 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
             InputManager.Instance.OnDragBegin += HandleDragBegin;
         }
 
-        if (InventoryMono.HasInstance && InventoryMono.Instance.Inventory != null)
+        if (InventoryManager.HasInstance && InventoryManager.Instance.Inventory != null)
         {
-            InventoryMono.Instance.Inventory.OnItemsChanged += HandleItemsChanged;
+            InventoryManager.Instance.Inventory.OnItemsChanged += HandleItemsChanged;
         }
 
         ItemWithFootprintMono.OnItemPurchased += HandleItemPurchased;
@@ -48,9 +48,9 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
             InputManager.Instance.OnDragBegin -= HandleDragBegin;
         }
 
-        if (InventoryMono.HasInstance && InventoryMono.Instance.Inventory != null)
+        if (InventoryManager.HasInstance && InventoryManager.Instance.Inventory != null)
         {
-            InventoryMono.Instance.Inventory.OnItemsChanged -= HandleItemsChanged;
+            InventoryManager.Instance.Inventory.OnItemsChanged -= HandleItemsChanged;
         }
 
         ItemWithFootprintMono.OnItemPurchased -= HandleItemPurchased;
@@ -84,10 +84,10 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
     /// </summary>
     public void TriggerSortBest()
     {
-        if (InventoryMono.Instance == null || StoringSpaceMono.Instance == null)
+        if (InventoryManager.Instance == null || StoringSpaceManager.Instance == null)
             return;
 
-        var storingSpace = StoringSpaceMono.Instance.StoringSpace;
+        var storingSpace = StoringSpaceManager.Instance.StoringSpace;
 
         // Find all unplaced items (bought but not yet in inventory)
         var allItems = FindObjectsByType<ItemWithFootprintMono>();
@@ -123,7 +123,7 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
         ClearSuggestions();
         CurrentSuggestion = suggestion;
 
-        var storingHelper = StoringSpaceMono.Instance.gridLayoutGroupHelper;
+        var storingHelper = StoringSpaceManager.Instance.gridLayoutGroupHelper;
         if (storingHelper == null)
             return;
 
@@ -215,7 +215,7 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
     [ContextMenu("Sort All Items (Re-pack)")]
     public void SortAllItems()
     {
-        if (InventoryMono.Instance == null || StoringSpaceMono.Instance == null)
+        if (InventoryManager.Instance == null || StoringSpaceManager.Instance == null)
             return;
 
         var allItems = FindObjectsByType<ItemWithFootprintMono>()
@@ -247,10 +247,10 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
             }
 
             // Make sure the storing space is completely empty/rebuilt.
-            StoringSpaceMono.Instance.AutoUpdateDataAndRefreshUI();
+            StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
 
             // 2. Calculate best packing.
-            var storingSpace = StoringSpaceMono.Instance.StoringSpace;
+            var storingSpace = StoringSpaceManager.Instance.StoringSpace;
             var suggestion = InventorySortService.CalculateBestSort(allItems, storingSpace, null);
 
             if (suggestion == null || suggestion.Items == null || suggestion.Items.Count < allItems.Count)
@@ -288,14 +288,14 @@ public partial class InventorySortUIMono : BaseSingleton<InventorySortUIMono>
                     mono.RemoveFromInventory();
                     mono.SetRotateZero();
                 }
-                StoringSpaceMono.Instance.AutoUpdateDataAndRefreshUI();
+                StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
                 RestoreSnapshot(allItems, snapshot);
             }
         }
         finally
         {
             isBatchSorting = false;
-            StoringSpaceMono.Instance.AutoUpdateDataAndRefreshUI();
+            StoringSpaceManager.Instance.AutoUpdateDataAndRefreshUI();
             TriggerSortBest(); // clears ghosts if nothing is left unplaced
         }
     }

@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Button name="crop-bar-item" class="bar-chip crop-chip">
+        <ui:Image name="img-icon" class="bar-chip-icon" />
+        <ui:Label name="lbl-stars" text="★1" class="crop-chip-stars" />
+        <ui:Label name="lbl-amount" text="0/5" class="crop-chip-amount" />
+        <ui:Label name="lbl-price" text="🪙10" class="crop-chip-price" />
+    </ui:Button>
+</ui:UXML>

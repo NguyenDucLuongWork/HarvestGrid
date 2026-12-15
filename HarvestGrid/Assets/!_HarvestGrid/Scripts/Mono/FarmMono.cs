@@ -3,7 +3,7 @@ using LgTyLib.Modules.DataPersistence;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
+public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPersistence
 {
     [SerializeField]
     private Farm farm;
@@ -129,7 +129,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
 
         Dictionary<Crop, int> result = plant.Harvest(effective);
         foreach (var harvest in result) {
-            InventoryMono.Instance.Inventory.AddCrop(harvest.Key, harvest.Value);
+            InventoryManager.Instance.Inventory.AddCrop(harvest.Key, harvest.Value);
         }
     }
 
@@ -191,7 +191,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
             return null;
 
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
-            slot => slot != null && !slot.beingEffected && slot.Plant == null
+            slot => slot != null && slot.level > 0 && !slot.beingEffected && slot.Plant == null
         );
 
         if (availableSlots.Count == 0)
@@ -210,6 +210,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
             slot =>
                 slot != null &&
+                slot.level > 0 &&
                 !slot.beingEffected &&
                 slot.Plant != null &&
                 slot.Plant.IsFullyGrown
@@ -231,6 +232,7 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
         List<FarmSlot> availableSlots = farm.FarmSlots.FindAll(
             slot =>
                 slot != null &&
+                slot.level > 0 &&
                 !slot.beingEffected &&
                 slot.Plant != null &&
                 !slot.Plant.IsFullyGrown &&
@@ -257,12 +259,6 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
         );
     }
 
-    public void UpgradeSlot(FarmSlot slot)
-    {
-        slot.level += 1;
-        UpdateFarmFullyFromData();
-    }
-
     private List<int> GetSlotsLevelArray()
     {
         List<int> slotsLevels = new List<int>();
@@ -273,5 +269,36 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence
         }
 
         return slotsLevels;
+    }
+
+    public void LoadUserData(UserData userData)
+    {
+        if (userData == null || userData.slotsLevels == null)
+            return;
+
+        if (farm == null || farm.FarmSlots == null)
+            return;
+
+        int count = Mathf.Min(farm.FarmSlots.Count, userData.slotsLevels.Count);
+
+        for (int i = 0; i < count; i++)
+        {
+            FarmSlot slot = farm.FarmSlots[i];
+
+            if (slot == null)
+                continue;
+
+            var slotMono = slot.GetFarmSlotMono();
+            if (slotMono != null)
+                slotMono.SetLevel(userData.slotsLevels[i]);
+        }
+    }
+
+    public void SaveUserData(ref UserData userData)
+    {
+        if (userData == null)
+            return;
+
+        userData.slotsLevels = GetSlotsLevelArray();
     }
 }

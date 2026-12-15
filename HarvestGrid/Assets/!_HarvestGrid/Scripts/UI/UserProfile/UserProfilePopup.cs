@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using LgTyLib.Modules.DataPersistence;
 using HarvestGrid.Managers;
+using HarvestGrid.Payment.Mock;
 using System;
 
 namespace HarvestGrid.UI.UserProfile
@@ -19,6 +20,7 @@ namespace HarvestGrid.UI.UserProfile
         [SerializeField] private Button logoutButton;
         [SerializeField] private Button closeButton;
         [SerializeField] private Button backgroundClickArea; // For click-outside
+        [SerializeField] private Button topUpCoinsButton;
 
         // Cache GameData fields here because OnEnable might run after LoadGame
         private int currentLevel = 1;
@@ -34,6 +36,9 @@ namespace HarvestGrid.UI.UserProfile
 
             if (backgroundClickArea != null)
                 backgroundClickArea.onClick.AddListener(ClosePopup);
+
+            if (topUpCoinsButton != null)
+                topUpCoinsButton.onClick.AddListener(OnTopUpCoinsClicked);
         }
 
         private void OnDestroy()
@@ -46,12 +51,17 @@ namespace HarvestGrid.UI.UserProfile
 
             if (backgroundClickArea != null)
                 backgroundClickArea.onClick.RemoveListener(ClosePopup);
+
+            if (topUpCoinsButton != null)
+                topUpCoinsButton.onClick.RemoveListener(OnTopUpCoinsClicked);
         }
 
         private void OnEnable()
         {
-            if (LgTyLib.Modules.Audio.AudioManager.HasInstance)
-                //LgTyLib.Modules.Audio.AudioManager.Instance.PlayUIOpen();
+            UserManager.OnCoinsChanged += HandleCoinsChanged;
+
+            if (UserManager.HasInstance)
+                currentCoins = UserManager.Instance.CurrentCoins;
 
             // Populate dynamic text fields every time the popup opens
             if (usernameText != null)
@@ -65,12 +75,28 @@ namespace HarvestGrid.UI.UserProfile
             UpdateStatsUI();
         }
 
+        private void OnDisable()
+        {
+            UserManager.OnCoinsChanged -= HandleCoinsChanged;
+        }
+
+        private void HandleCoinsChanged(int newCoins)
+        {
+            currentCoins = newCoins;
+            UpdateStatsUI();
+        }
+
+        private void OnTopUpCoinsClicked()
+        {
+            MockPaymentManager.OpenCoinShop();
+        }
+
         // --- IDataPersistence Implementation ---
         public void LoadGame(GameData gameData)
         {
             // Cache values from GameData
             currentLevel = gameData.levelNumber;
-            currentCoins = 0; // Coins not in GameData currently
+            currentCoins = UserManager.HasInstance ? UserManager.Instance.CurrentCoins : currentCoins;
 
             UpdateStatsUI();
         }

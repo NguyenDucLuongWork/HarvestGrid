@@ -1,4 +1,5 @@
-﻿using System;
+using GameJson;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,9 +14,9 @@ public class StoringSpace : ICloneable<StoringSpace>, ISerializationCallbackRece
     // We serialize a flat 1D array + width/height instead, and
     // rebuild the 2D array at runtime via ISerializationCallbackReceiver.
 
-    [SerializeField] private int width;
-    [SerializeField] private int height;
-    [SerializeField] private StoringCellType[] cellsFlat;
+    [ContextData] [SerializeField] private int width;
+    [ContextData] [SerializeField] private int height;
+    [ContextData] [SerializeField] private StoringCellType[] cellsFlat;
 
     // Runtime-only 2D view, rebuilt from cellsFlat after deserialization.
     private StoringCellType[,] cells;
@@ -202,26 +203,26 @@ public class StoringSpace : ICloneable<StoringSpace>, ISerializationCallbackRece
 
     public bool CheckIfRotatable(Footprint footprint)
     {
-        if (!storedObjectAndBottomLeftPivot.TryGetValue(
+        if (footprint == null ||
+            !storedObjectAndBottomLeftPivot.TryGetValue(
                 footprint,
                 out Vector2Int bottomLeftPivot))
         {
             return false;
         }
 
-        // Temporarily rotate
+        // Remove current cells before testing rotated placement so other
+        // occupied items are properly detected as blockers.
+        RemoveFootprint(footprint);
         footprint.Rotate();
 
-        bool canRotate =
-            CanPlaceFootprint(
-                footprint,
-                bottomLeftPivot,
-                footprintToIgnore: footprint);
+        bool canRotate = CanPlaceFootprint(footprint, bottomLeftPivot);
 
-        // Rotate back to original orientation
+        // Restore original orientation and occupancy
         footprint.Rotate();
         footprint.Rotate();
         footprint.Rotate();
+        AddFootprint(footprint, bottomLeftPivot);
 
         return canRotate;
     }

@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="shop-item-root" class="shop-card">
+        <ui:VisualElement class="shop-card-left">
+            <ui:Label name="lbl-name" text="CucumberSeed" class="shop-card-title" />
+            <ui:VisualElement class="shop-card-footer">
+                <ui:Button name="btn-Info" text="i" class="shop-info-btn" />
+                <ui:Button name="btn-Buy" text="2" class="shop-buy-pill" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="shop-footprint-host" class="shop-footprint-host" />
+    </ui:VisualElement>
+</ui:UXML>

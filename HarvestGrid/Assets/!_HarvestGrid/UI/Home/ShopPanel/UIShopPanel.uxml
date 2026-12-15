@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="UIShopPanel.uss" />
+    <ui:VisualElement name="root" class="panel chat-panel">
+        <ui:VisualElement class="chat-header">
+            <ui:VisualElement class="chat-avatar snoozy-avatar" />
+            <ui:VisualElement class="chat-header-copy">
+                <ui:Label name="chat-title" text="Snoozy" class="chat-title" />
+                <ui:Label name="chat-status" text="Online · your cozy farm friend" class="chat-status" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="pb chat-body">
+            <ui:Label text="Ask about your farm, crops, or levels. Debug mode: cli debug_mode &lt;key&gt;" class="chat-hint" />
+            <ui:ScrollView name="chat-scroll" class="chat-scroll">
+                <ui:VisualElement name="chat-transcript" class="chat-transcript" />
+            </ui:ScrollView>
+            <ui:VisualElement name="chat-input-row" class="chat-input-row">
+                <ui:TextField name="chat-input" class="chat-input" multiline="false" is-delayed="false" />
+                <ui:Button name="btn-chat-send" text="Send" class="btn chat-send" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
