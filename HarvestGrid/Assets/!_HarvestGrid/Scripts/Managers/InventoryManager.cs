@@ -43,6 +43,79 @@ public class InventoryManager : BaseSingleton<InventoryManager>, IDataPersistenc
 
     public Dictionary<string, int> ItemUsesAccumilation => itemUsesAccumilation;
 
+    public void ClearTemporaryItems()
+    {
+        ClearViewBagItems(notify: true);
+
+        if (itemTemporaryHolder == null)
+            return;
+
+        for (int i = itemTemporaryHolder.childCount - 1; i >= 0; i--)
+        {
+            Transform temporaryItem = itemTemporaryHolder.GetChild(i);
+            temporaryItem.gameObject.SetActive(false);
+            temporaryItem.SetParent(null, false);
+            Destroy(temporaryItem.gameObject);
+        }
+    }
+
+    private void ClearViewBagItems(bool notify)
+    {
+        if (so?.Data?.BagItems == null)
+            return;
+
+        if (so.Data.BagItems.Count == 0)
+            return;
+
+        foreach (InventoryItemData bagItem in so.Data.BagItems)
+            bagItem?.Item?.OnDestroy();
+
+        so.Data.BagItems.Clear();
+        if (notify)
+            so.NotifySynced();
+    }
+
+    public void ClearLevelInventory()
+    {
+        StopLevelItemTimers();
+        ClearTemporaryItems();
+
+        if (ItemManager.HasInstance)
+            ItemManager.Instance.ClearStoredItemViews();
+
+        ClearAllInventory();
+    }
+
+    private void StopLevelItemTimers()
+    {
+        if (inventory?.Items != null)
+        {
+            foreach (StoredObject stored in inventory.Items)
+                stored?.Item?.Stop();
+        }
+
+        if (itemBar != null)
+        {
+            foreach (ItemMono itemMono in itemBar.GetComponentsInChildren<ItemMono>(true))
+                itemMono?.Item?.Stop();
+        }
+
+        if (itemTemporaryHolder != null)
+        {
+            foreach (ItemMono itemMono in itemTemporaryHolder.GetComponentsInChildren<ItemMono>(true))
+                itemMono?.Item?.Stop();
+        }
+
+        if (ItemManager.HasInstance && ItemManager.Instance.itemPlaceHolder != null)
+        {
+            foreach (ItemWithFootprintMono itemView in ItemManager.Instance.itemPlaceHolder
+                         .GetComponentsInChildren<ItemWithFootprintMono>(true))
+            {
+                itemView?.StoredData?.Item?.Stop();
+            }
+        }
+    }
+
     public Vector3 GetCenterPosition(
         Vector2Int pivotBottomLeft,
         Vector2Int widthAndHeight)
@@ -676,6 +749,7 @@ public class InventoryManager : BaseSingleton<InventoryManager>, IDataPersistenc
 
         // --- Clear Data ---
         itemUsesAccumilation.Clear();
+        ClearViewBagItems(notify: false);
 
         // Re-initialize inventory instance to ensure a clean state.
         inventory = new Inventory();

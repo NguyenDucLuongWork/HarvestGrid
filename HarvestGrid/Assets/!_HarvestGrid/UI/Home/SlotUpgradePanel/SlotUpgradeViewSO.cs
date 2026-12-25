@@ -30,7 +30,7 @@ public class SlotUpgradeView
     public const int MaxLevel = 5;
     public const int CostPerLevel = 5;
 
-    public string title = "🌱 Mua ô đất";
+    public string title = "Buy Plot";
 
     public int slotIndex = 3;
 
@@ -59,12 +59,12 @@ public class SlotUpgradeView
     {
         if (IsMaxLevel)
         {
-            title = "✨ Ô đất cấp tối đa";
-            warning = $"Đã đạt cấp tối đa ({MaxLevel})!";
+            title = "Max Level Plot";
+            warning = $"Max level reached ({MaxLevel})!";
             return;
         }
 
-        title = slotLevel <= 0 ? "🌱 Mua ô đất" : "⬆ Nâng cấp ô đất";
-        warning = CanAfford ? "" : "Không đủ xu!";
+        title = slotLevel <= 0 ? "Buy Plot" : "Upgrade Plot";
+        warning = CanAfford ? "" : "Not enough coins!";
     }
 }

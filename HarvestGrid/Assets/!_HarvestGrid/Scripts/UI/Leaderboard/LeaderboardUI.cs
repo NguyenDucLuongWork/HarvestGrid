@@ -605,7 +605,7 @@ namespace HarvestGrid.Leaderboard
                     var xText = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
                     xText.transform.SetParent(closeGo.transform, false);
                     var xt = xText.GetComponent<TextMeshProUGUI>();
-                    xt.text = "✕";
+                    xt.text = "X";
                     xt.alignment = TextAlignmentOptions.Center;
                     xt.fontSize = 32f;
                     xt.color = Color.white;

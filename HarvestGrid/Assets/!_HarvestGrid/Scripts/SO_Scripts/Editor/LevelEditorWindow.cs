@@ -2,6 +2,8 @@ using GameJson;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEditorInternal;
@@ -24,6 +26,7 @@ public class LevelEditorWindow : EditorWindow
     {
         ManualEdit,
         ProceduralGenerator,
+        JsonImport,
         AIJsonPreview
     }
 
@@ -83,6 +86,54 @@ public class LevelEditorWindow : EditorWindow
     private Vector2 listScroll, editScroll, previewScroll;
     private string search = "";
     private string cachedCleanJson = "";
+    private string jsonImportText = "";
+    private string jsonImportStatus = "";
+
+    [Serializable] private class LevelBatchJson
+    {
+        public int version = 1;
+        public ItemBalanceJson[] itemBalances;
+        public PlantBalanceJson[] plantBalances;
+        public LevelJson[] levels;
+    }
+    [Serializable] private class ItemBalanceJson
+    {
+        public string assetName;
+        public string itemId;
+        public string itemName;
+        public int price;
+        public ItemUseBalanceJson[] uses;
+    }
+    [Serializable] private class ItemUseBalanceJson
+    {
+        public string type;
+        public string resource;
+        public int amount;
+        public float effective;
+    }
+    [Serializable] private class PlantBalanceJson
+    {
+        public string plantId;
+        public int averageCropCount;
+        public PlantStageJson[] stages;
+    }
+    [Serializable] private class PlantStageJson { public ResourceAmountJson[] resources; }
+    [Serializable] private class ResourceAmountJson { public string resource; public int amount; }
+    [Serializable] private class LevelJson
+    {
+        public int levelId;
+        public float timeBudget;
+        public int startingMoney;
+        public int coinReward;
+        public int farmSlots;
+        public int storingWidth;
+        public int storingHeight;
+        public string obstaclePattern;
+        public CropJson[] requiredCrops;
+        public ItemJson[] itemPool;
+    }
+    [Serializable] private class CropJson { public string cropId; public int stars; public int amount; }
+    [Serializable] private class ItemJson { public string itemId; public float chance; }
 
     // ---- Procedural generator parameters ----
     private DifficultyPreset proceduralDifficulty = DifficultyPreset.Medium;
@@ -591,6 +642,8 @@ public class LevelEditorWindow : EditorWindow
             currentTab = EditorTab.ManualEdit;
         if (GUILayout.Toggle(currentTab == EditorTab.ProceduralGenerator, "Procedural Generator & Hardness", EditorStyles.toolbarButton))
             currentTab = EditorTab.ProceduralGenerator;
+        if (GUILayout.Toggle(currentTab == EditorTab.JsonImport, "JSON Import / Batch", EditorStyles.toolbarButton))
+            currentTab = EditorTab.JsonImport;
         if (GUILayout.Toggle(currentTab == EditorTab.AIJsonPreview, "AI Clean JSON Preview", EditorStyles.toolbarButton))
         {
             currentTab = EditorTab.AIJsonPreview;
@@ -607,6 +660,10 @@ public class LevelEditorWindow : EditorWindow
         else if (currentTab == EditorTab.ProceduralGenerator)
         {
             DrawProceduralGenerator();
+        }
+        else if (currentTab == EditorTab.JsonImport)
+        {
+            DrawJsonImport();
         }
         else
         {
@@ -1216,6 +1273,346 @@ public class LevelEditorWindow : EditorWindow
         previewScroll = EditorGUILayout.BeginScrollView(previewScroll, "box", GUILayout.MinHeight(260));
         EditorGUILayout.TextArea(cachedCleanJson, EditorStyles.textArea);
         EditorGUILayout.EndScrollView();
+    }
+
+    // ------------------------------------------------------------ JSON batch import
+    private void DrawJsonImport()
+    {
+        EditorGUILayout.LabelField("Level Batch JSON", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox(
+            "Load or paste a LevelBatchJson document. Import updates levels by levelId and applies the item / plant balance block before saving. Required schema: version, itemBalances, plantBalances, levels.",
+            MessageType.Info);
+
+        EditorGUILayout.BeginHorizontal();
+        if (GUILayout.Button("Load JSON File", GUILayout.Width(130)))
+        {
+            string path = EditorUtility.OpenFilePanel("Load Level Batch JSON", Application.dataPath, "json");
+            if (!string.IsNullOrEmpty(path))
+            {
+                jsonImportText = File.ReadAllText(path);
+                jsonImportStatus = $"Loaded {Path.GetFileName(path)}";
+            }
+        }
+        if (GUILayout.Button("Validate JSON", GUILayout.Width(130)))
+            jsonImportStatus = ValidateJsonImport(jsonImportText, out _, out _);
+        GUI.backgroundColor = new Color(0.45f, 0.85f, 0.45f);
+        if (GUILayout.Button("Import / Apply JSON", GUILayout.Width(160)))
+            ImportJsonBatch();
+        GUI.backgroundColor = Color.white;
+        EditorGUILayout.EndHorizontal();
+
+        jsonImportText = EditorGUILayout.TextArea(jsonImportText, EditorStyles.textArea, GUILayout.MinHeight(260), GUILayout.ExpandHeight(true));
+        if (!string.IsNullOrEmpty(jsonImportStatus))
+            EditorGUILayout.HelpBox(jsonImportStatus, jsonImportStatus.StartsWith("ERROR", StringComparison.Ordinal) ? MessageType.Error : MessageType.Info);
+    }
+
+    private string ValidateJsonImport(string json, out LevelBatchJson batch, out List<string> errors)
+    {
+        batch = null;
+        errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            errors.Add("JSON input is empty.");
+            return "ERROR: " + errors[0];
+        }
+
+        try { batch = JsonUtility.FromJson<LevelBatchJson>(json); }
+        catch (Exception ex) { errors.Add("Could not parse JSON: " + ex.Message); }
+        if (batch == null)
+        {
+            if (errors.Count == 0) errors.Add("JSON root must be an object.");
+            return "ERROR: " + string.Join(" ", errors);
+        }
+        if (batch.version != 1) errors.Add($"Unsupported JSON version {batch.version}; expected 1.");
+        if (batch.levels == null || batch.levels.Length == 0) errors.Add("No levels were provided.");
+
+        var ids = new HashSet<int>();
+        foreach (var lv in batch.levels ?? Array.Empty<LevelJson>())
+        {
+            if (lv == null) { errors.Add("Level list contains a null entry."); continue; }
+            if (lv.levelId < 1 || lv.levelId > 30) errors.Add($"Level ID {lv.levelId} is outside 1-30.");
+            if (!ids.Add(lv.levelId)) errors.Add($"Duplicate levelId {lv.levelId}.");
+            if (lv.timeBudget < 30) errors.Add($"Level {lv.levelId} needs at least 30 seconds.");
+            if (lv.farmSlots < 1 || lv.farmSlots > 25) errors.Add($"Level {lv.levelId} farmSlots must be 1-25.");
+            if (lv.storingWidth < 2 || lv.storingWidth > 6 || lv.storingHeight < 2 || lv.storingHeight > 6)
+                errors.Add($"Level {lv.levelId} storing dimensions must be 2-6.");
+            if (!Enum.TryParse(lv.obstaclePattern, true, out ObstaclePattern _)) errors.Add($"Level {lv.levelId} has invalid obstaclePattern '{lv.obstaclePattern}'.");
+            if (lv.requiredCrops == null || lv.requiredCrops.Length == 0) errors.Add($"Level {lv.levelId} needs at least one required crop.");
+            foreach (var crop in lv.requiredCrops ?? Array.Empty<CropJson>())
+            {
+                if (crop == null || !cropById.ContainsKey(crop.cropId ?? "")) errors.Add($"Level {lv.levelId} references unknown crop '{crop?.cropId}'.");
+                else if (crop.stars < 1 || crop.stars > 5 || crop.amount < 1) errors.Add($"Level {lv.levelId} crop stars must be 1-5 and amount at least 1.");
+            }
+
+            int seedCount = 0, resourceCount = 0, harvestCount = 0;
+            if (lv.itemPool == null || lv.itemPool.Length == 0) errors.Add($"Level {lv.levelId} needs an itemPool.");
+            foreach (var entry in lv.itemPool ?? Array.Empty<ItemJson>())
+            {
+                if (entry == null || entry.chance <= 0f) { errors.Add($"Level {lv.levelId} has a null item or non-positive chance."); continue; }
+                var proto = FindJsonItem(entry.itemId, batch);
+                if (proto == null || proto.item?.Uses == null) { errors.Add($"Level {lv.levelId} references unknown item '{entry.itemId}'."); continue; }
+                foreach (var use in proto.item.Uses)
+                {
+                    if (use is AddPlantUse) seedCount++;
+                    else if (use is ProviceResourceUse) resourceCount++;
+                    else if (use is HarvestUse) harvestCount++;
+                }
+            }
+            if (seedCount == 0 || resourceCount == 0 || harvestCount == 0)
+                errors.Add($"Level {lv.levelId} must include AddPlant, Resource provider, and Harvest items.");
+        }
+        for (int i = 1; i <= 30; i++)
+            if (!ids.Contains(i)) errors.Add($"Missing levelId {i}; the batch must contain levels 1-30.");
+        if (ids.Count == 30)
+        {
+            var ordered = batch.levels.OrderBy(l => l.levelId).ToArray();
+            for (int i = 1; i < ordered.Length; i++)
+            {
+                float priorTime = ordered[i - 1].timeBudget;
+                float currentTime = ordered[i].timeBudget;
+                int priorUnits = (ordered[i - 1].requiredCrops ?? Array.Empty<CropJson>()).Sum(c => c?.amount ?? 0);
+                int currentUnits = (ordered[i].requiredCrops ?? Array.Empty<CropJson>()).Sum(c => c?.amount ?? 0);
+                if (currentTime <= priorTime) errors.Add($"Time budgets must increase: level {ordered[i].levelId} must exceed level {ordered[i - 1].levelId}.");
+                if (currentUnits <= priorUnits) errors.Add($"Required crop amounts must increase: level {ordered[i].levelId} must exceed level {ordered[i - 1].levelId}.");
+            }
+        }
+
+        foreach (var balance in batch.itemBalances ?? Array.Empty<ItemBalanceJson>())
+        {
+            var item = FindJsonItem(balance?.itemId, batch, balance?.assetName);
+            if (item?.item == null) { errors.Add($"Unknown item balance asset '{balance?.assetName}'."); continue; }
+            if (balance.price < 0) errors.Add($"Item '{balance.itemId}' price cannot be negative.");
+            foreach (var use in balance.uses ?? Array.Empty<ItemUseBalanceJson>())
+            {
+                if (use.type.Equals("provider", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!Enum.TryParse(use.resource, true, out Resource _)) errors.Add($"Item '{balance.itemId}' has invalid resource '{use.resource}'.");
+                    if (use.amount < 1) errors.Add($"Item '{balance.itemId}' provider amount must be at least 1.");
+                }
+                else if (use.type.Equals("harvest", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (use.effective <= 0f) errors.Add($"Item '{balance.itemId}' harvest effective must be positive.");
+                }
+                else errors.Add($"Item '{balance.itemId}' has invalid use type '{use.type}'.");
+            }
+        }
+        foreach (var balance in batch.plantBalances ?? Array.Empty<PlantBalanceJson>())
+        {
+            var plant = allItemPrototypes.SelectMany(p => p?.item?.Uses ?? Array.Empty<ItemUse>())
+                .OfType<AddPlantUse>().Select(u => u.PlantToAdd)
+                .FirstOrDefault(p => p != null && string.Equals(p.PlantID, balance?.plantId, StringComparison.OrdinalIgnoreCase));
+            if (plant == null) { errors.Add($"Unknown plant '{balance?.plantId}'."); continue; }
+            if (balance.averageCropCount < 1) errors.Add($"Plant '{balance.plantId}' averageCropCount must be positive.");
+            if (balance.stages == null || balance.stages.Length != plant.Stages.Count)
+                errors.Add($"Plant '{balance.plantId}' must provide exactly {plant.Stages.Count} stages.");
+            foreach (var stage in balance.stages ?? Array.Empty<PlantStageJson>())
+                foreach (var resource in stage?.resources ?? Array.Empty<ResourceAmountJson>())
+                    if (!Enum.TryParse(resource.resource, true, out Resource _) || resource.amount < 1)
+                        errors.Add($"Plant '{balance.plantId}' has an invalid stage resource or amount.");
+        }
+
+        return errors.Count == 0
+            ? $"Valid: {batch.levels.Length} levels, {batch.itemBalances?.Length ?? 0} item balances, {batch.plantBalances?.Length ?? 0} plant balances."
+            : "ERROR: " + string.Join(" ", errors);
+    }
+
+    private ItemPrototype FindJsonItem(string itemId, LevelBatchJson batch, string assetName = null)
+    {
+        if (!string.IsNullOrEmpty(assetName))
+        {
+            var exactAsset = allItemPrototypes.FirstOrDefault(p => string.Equals(p.name, assetName, StringComparison.OrdinalIgnoreCase));
+            if (exactAsset != null) return exactAsset;
+        }
+        var planned = (batch?.itemBalances ?? Array.Empty<ItemBalanceJson>())
+            .FirstOrDefault(b => string.Equals(b?.itemId, itemId, StringComparison.OrdinalIgnoreCase));
+        if (planned != null)
+        {
+            var byAsset = allItemPrototypes.FirstOrDefault(p => string.Equals(p.name, planned.assetName, StringComparison.OrdinalIgnoreCase));
+            if (byAsset != null) return byAsset;
+        }
+        itemById.TryGetValue(itemId ?? "", out var found);
+        return found ?? allItemPrototypes.FirstOrDefault(p => string.Equals(p?.item?.Id, itemId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void ImportJsonBatch()
+    {
+        string result = ValidateJsonImport(jsonImportText, out var batch, out var errors);
+        if (errors.Count > 0) { jsonImportStatus = result; return; }
+
+        try
+        {
+            foreach (var balance in batch.itemBalances ?? Array.Empty<ItemBalanceJson>()) ApplyItemBalance(balance, batch);
+            foreach (var balance in batch.plantBalances ?? Array.Empty<PlantBalanceJson>()) ApplyPlantBalance(balance);
+            RefreshSeedPlantData();
+            RefreshAssetDatabases();
+
+            foreach (var source in batch.levels.OrderBy(l => l.levelId))
+            {
+                var level = levels.FirstOrDefault(l => l.levelID == source.levelId);
+                if (level == null)
+                {
+                    string path = $"Assets/!_HarvestGrid/ScriptableObjects/Levels/LevelSO {source.levelId}.asset";
+                    level = CreateInstance<LevelSO>();
+                    level.levelID = source.levelId;
+                    AssetDatabase.CreateAsset(level, AssetDatabase.GenerateUniqueAssetPath(path));
+                }
+
+                Undo.RecordObject(level, "Import Level JSON");
+                level.EnsureInitialized();
+                level.levelID = source.levelId;
+                level.timeBudget = source.timeBudget;
+                level.startingMoney = Mathf.Max(0, source.startingMoney);
+                level.coinReward = Mathf.Max(0, source.coinReward);
+                level.farmMono = FindBestFarmPrefab(source.farmSlots);
+
+                bool storageIsShared = level.storingSpaceSO != null && levels.Any(other => other != null && other != level && other.storingSpaceSO == level.storingSpaceSO);
+                if (level.storingSpaceSO == null || storageIsShared)
+                {
+                    string path = $"Assets/!_HarvestGrid/ScriptableObjects/StoringSpace/LevelStoringSpace_{source.levelId}.asset";
+                    level.storingSpaceSO = CreateInstance<StoringSpaceSO>();
+                    AssetDatabase.CreateAsset(level.storingSpaceSO, AssetDatabase.GenerateUniqueAssetPath(path));
+                }
+                level.storingSpaceSO.width = source.storingWidth;
+                level.storingSpaceSO.height = source.storingHeight;
+                level.storingSpaceSO.CreateGrid();
+                Enum.TryParse(source.obstaclePattern, true, out ObstaclePattern obstacle);
+                ApplyObstaclePattern(level.storingSpaceSO.storingSpace, obstacle);
+                EditorUtility.SetDirty(level.storingSpaceSO);
+
+                level.requiredCrops.Clear();
+                level.requiringCrops.Clear();
+                foreach (var crop in source.requiredCrops)
+                {
+                    var cso = cropById[crop.cropId];
+                    level.AddRequiredCrop(crop.cropId, crop.stars, crop.amount);
+                    var runtimeCrop = cso.crop.Clone();
+                    runtimeCrop.SetStars(crop.stars);
+                    level.requiringCrops[runtimeCrop] = crop.amount;
+                }
+
+                level.itemPool.Clear();
+                level.itemAndChancePool.Clear();
+                float itemChanceTotal = source.itemPool.Sum(entry => entry.chance);
+                foreach (var entry in source.itemPool)
+                {
+                    var proto = FindJsonItem(entry.itemId, batch);
+                    float normalizedChance = entry.chance / itemChanceTotal;
+                    level.AddItemChance(proto.item.Id, normalizedChance);
+                    level.itemAndChancePool[proto] = normalizedChance;
+                }
+
+                EditorUtility.SetDirty(level);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            RefreshAssetDatabases();
+            Select(levels.FirstOrDefault(l => l.levelID == 1));
+            jsonImportStatus = $"Imported and saved {batch.levels.Length} levels, {batch.itemBalances?.Length ?? 0} item balances, and {batch.plantBalances?.Length ?? 0} plant balances.";
+            Debug.Log("[LevelEditor] " + jsonImportStatus);
+        }
+        catch (Exception ex)
+        {
+            jsonImportStatus = "ERROR during import: " + ex.Message;
+            Debug.LogException(ex);
+        }
+    }
+
+    private static void ApplyItemBalance(ItemBalanceJson balance, LevelBatchJson batch)
+    {
+        var proto = FindItemForBalance(balance, batch);
+        if (proto == null || proto.item == null) throw new InvalidOperationException($"Item asset '{balance.assetName}' was not found.");
+        SetSerializedField(proto.item, "id", balance.itemId);
+        SetSerializedField(proto.item, "name", balance.itemName);
+        SetSerializedField(proto.item, "price", balance.price);
+
+        var uses = proto.item.Uses;
+        foreach (var change in balance.uses ?? Array.Empty<ItemUseBalanceJson>())
+        {
+            bool applied = false;
+            if (change.type.Equals("provider", StringComparison.OrdinalIgnoreCase) && Enum.TryParse(change.resource, true, out Resource resource))
+            {
+                foreach (var use in uses.OfType<ProviceResourceUse>())
+                    if (use.Resource == resource) { SetSerializedField(use, "amount", change.amount); applied = true; }
+            }
+            else if (change.type.Equals("harvest", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var use in uses.OfType<HarvestUse>()) { SetSerializedField(use, "effective", change.effective); applied = true; }
+            }
+            if (!applied) throw new InvalidOperationException($"Could not apply use balance to '{balance.itemId}' ({change.type}/{change.resource}).");
+        }
+        EditorUtility.SetDirty(proto);
+    }
+
+    private static ItemPrototype FindItemForBalance(ItemBalanceJson balance, LevelBatchJson batch)
+    {
+        var guids = AssetDatabase.FindAssets("t:ItemPrototype");
+        foreach (var guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var candidate = AssetDatabase.LoadAssetAtPath<ItemPrototype>(path);
+            if (candidate != null && string.Equals(candidate.name, balance.assetName, StringComparison.OrdinalIgnoreCase)) return candidate;
+        }
+        return null;
+    }
+
+    private static void ApplyPlantBalance(PlantBalanceJson balance)
+    {
+        PlantPrototype prototype = null;
+        foreach (var guid in AssetDatabase.FindAssets("t:PlantPrototype"))
+        {
+            var candidate = AssetDatabase.LoadAssetAtPath<PlantPrototype>(AssetDatabase.GUIDToAssetPath(guid));
+            if (candidate != null && candidate.plant != null && string.Equals(candidate.plant.PlantID, balance.plantId, StringComparison.OrdinalIgnoreCase))
+            { prototype = candidate; break; }
+        }
+        if (prototype == null) throw new InvalidOperationException($"Plant '{balance.plantId}' was not found.");
+
+        SetSerializedField(prototype.plant, "averageCropCount", balance.averageCropCount);
+        for (int i = 0; i < balance.stages.Length; i++)
+        {
+            var requirements = prototype.plant.Stages[i].RequiredResources;
+            requirements.Clear();
+            foreach (var resource in balance.stages[i].resources ?? Array.Empty<ResourceAmountJson>())
+            {
+                if (!Enum.TryParse(resource.resource, true, out Resource key)) throw new InvalidOperationException($"Plant '{balance.plantId}' has invalid resource '{resource.resource}'.");
+                requirements[key] = resource.amount;
+            }
+        }
+        prototype.SyncGrowthState();
+        EditorUtility.SetDirty(prototype);
+    }
+
+    private void RefreshSeedPlantData()
+    {
+        var plantById = new Dictionary<string, PlantPrototype>(StringComparer.OrdinalIgnoreCase);
+        foreach (var guid in AssetDatabase.FindAssets("t:PlantPrototype"))
+        {
+            var plant = AssetDatabase.LoadAssetAtPath<PlantPrototype>(AssetDatabase.GUIDToAssetPath(guid));
+            if (plant?.plant != null) plantById[plant.plant.PlantID] = plant;
+        }
+        foreach (var proto in allItemPrototypes)
+        {
+            if (proto?.item?.Uses == null) continue;
+            bool changed = false;
+            foreach (var addPlant in proto.item.Uses.OfType<AddPlantUse>())
+            {
+                string id = addPlant.PlantToAdd?.PlantID;
+                if (!string.IsNullOrEmpty(id) && plantById.TryGetValue(id, out var plant))
+                {
+                    addPlant.SetPlant(plant.plant);
+                    changed = true;
+                }
+            }
+            if (changed) EditorUtility.SetDirty(proto);
+        }
+    }
+
+    private static void SetSerializedField(object target, string name, object value)
+    {
+        if (target == null) throw new ArgumentNullException(nameof(target));
+        var field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        if (field == null) throw new MissingFieldException(target.GetType().Name, name);
+        field.SetValue(target, value);
     }
 
     // ------------------------------------------------------------ Footer Actions

@@ -71,8 +71,8 @@
 }
 
 .bag-btn-icon {
-    font-size: 64px;
-    -unity-text-align: middle-center;
+    width: 72px;
+    height: 72px;
     margin-bottom: 6px;
 }
 
@@ -86,7 +86,8 @@
 }
 
 .money-icon {
-    font-size: 28px;
+    width: 36px;
+    height: 36px;
     margin-right: 6px;
 }
 
@@ -281,23 +282,23 @@
 }
 
 .shop-info-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 17px;
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
     background-color: #f7a600;
     border-width: 2px;
     border-color: #ffffff;
     color: #ffffff;
-    font-size: 20px;
+    font-size: 22px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     padding: 0;
     margin-right: 6px;
 }
-
 .shop-buy-pill {
     flex-grow: 1;
     height: 34px;
+    margin-left: 8px;
     border-radius: 10px;
     background-color: #36b524;
     border-width: 2px;
@@ -358,6 +359,26 @@
     -unity-text-align: middle-center;
     margin-bottom: 12px;
     flex-shrink: 0;
+}
+
+.reroll-button-content {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.reroll-label {
+    color: #ffffff;
+    font-size: 34px;
+    -unity-font-style: bold;
+}
+
+.reroll-cost {
+    margin-top: 2px;
+    color: #fff4c4;
+    font-size: 30px;
+    -unity-font-style: bold;
 }
 
 .btn-reroll:hover {
@@ -570,10 +591,10 @@
 
 .footprint-icon {
     position: absolute;
-    left: 2px;
-    top: 2px;
-    right: 2px;
-    bottom: 2px;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
 }
 
 /* Drag Ghost Layer */
@@ -1030,4 +1051,24 @@
     font-size: 21px;
     white-space: normal;
     padding: 14px 16px;
+}
+
+/* Icon sizes (images from UI/Icons) */
+.crop-chip-stars.icon-text {
+    background-size: 30px 30px;
+    padding-left: 34px;
+}
+
+.crop-chip-price.icon-text {
+    background-size: 36px 36px;
+    padding-left: 42px;
+}
+
+.reroll-cost.icon-text {
+    background-size: 34px 34px;
+    padding-right: 40px;
+}
+
+.btn-swap-bag.icon {
+    background-size: 34px 34px;
 }

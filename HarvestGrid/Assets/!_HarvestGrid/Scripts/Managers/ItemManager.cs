@@ -13,6 +13,7 @@ public class ItemManager : BaseSingleton<ItemManager>, IDataPersistence
     public Transform itemPlaceHolder;
 
     private readonly List<ItemEffectMono> activeEffects = new();
+    private readonly List<ItemEffectMono> pooledActiveEffects = new();
 
     #region Item Spawning
 
@@ -24,6 +25,15 @@ public class ItemManager : BaseSingleton<ItemManager>, IDataPersistence
 
         newItemMono.Init(item);
         newItemMono.Run();
+    }
+
+    public void ClearStoredItemViews()
+    {
+        if (itemPlaceHolder == null)
+            return;
+
+        for (int i = itemPlaceHolder.childCount - 1; i >= 0; i--)
+            Destroy(itemPlaceHolder.GetChild(i).gameObject);
     }
 
     public ItemWithFootprintMono SpawnItemMonoWithFootprint(
@@ -237,6 +247,30 @@ public class ItemManager : BaseSingleton<ItemManager>, IDataPersistence
         }
 
         activeEffects.Clear();
+    }
+
+    public void ClearLevelEffects()
+    {
+        ClearActiveEffects();
+
+        if (!ObjectPoolManager.HasInstance || itemEffectMonoPrefab == null)
+            return;
+
+        ObjectPoolManager.Instance.GetSpawnedNonAlloc(
+            itemEffectMonoPrefab,
+            pooledActiveEffects);
+
+        for (int i = pooledActiveEffects.Count - 1; i >= 0; i--)
+        {
+            ItemEffectMono effect = pooledActiveEffects[i];
+            if (effect == null)
+                continue;
+
+            effect.CancelForLevelExit();
+            ObjectPoolManager.Instance.ReturnObjectToPool(effect.gameObject);
+        }
+
+        pooledActiveEffects.Clear();
     }
 
     #endregion

@@ -13,32 +13,32 @@ MonoBehaviour:
   m_Name: LevelSO 1
   m_EditorClassIdentifier: Assembly-CSharp::LevelSO
   levelID: 1
-  timeBudget: 70
+  timeBudget: 300
   startingMoney: 95
   coinReward: 10
-  farmMono: {fileID: 2079700330430429769, guid: c4c81e499f94f0648b6f20e5e25b68a4, type: 3}
+  farmMono: {fileID: 7061462486974703871, guid: 7a587773da01a2540a20f5a0c4fd8851, type: 3}
   storingSpaceSO: {fileID: 11400000, guid: ea19f1a60427b234d8d5c3e432c63839, type: 2}
   requiredCrops:
+  - id: Wheat
+    stars: 2
+    amount: 2
   - id: tomato
-    stars: 1
-    amount: 3
-  - id: Cucumber
-    stars: 1
-    amount: 5
+    stars: 3
+    amount: 2
   itemPool:
+  - id: Seed_Wheat
+    chance: 0.104166664
   - id: Seed_Tomtato
     chance: 0.104166664
-  - id: CucumberSeed
-    chance: 0.104166664
-  - id: LightBuff
-    chance: 0.125
   - id: MegaBuff
+    chance: 0.125
+  - id: WaterCan
     chance: 0.125
   - id: Fertilizer
     chance: 0.125
   - id: GrowthBuff
     chance: 0.125
-  - id: WaterCan
+  - id: LightBuff
     chance: 0.125
   - id: LongScythe
     chance: 0.08333333
@@ -47,34 +47,34 @@ MonoBehaviour:
   requiringCrops:
   - key:
       id: 
+      cropID: Wheat
+      name: Wheat
+      icon: {fileID: -2982861900750775558, guid: 521116c90e5dc144db011dbdc15184cf, type: 3}
+      stars: 2
+      baseSellPrice: 2
+    value: 2
+  - key:
+      id: 
       cropID: tomato
       name: Tomato
       icon: {fileID: -5108665259744769790, guid: ced757f79a41f97468f85c2985ea827f, type: 3}
-      stars: 1
+      stars: 3
       baseSellPrice: 10
-    value: 3
-  - key:
-      id: 
-      cropID: Cucumber
-      name: Cucumber
-      icon: {fileID: 7039713306729004367, guid: 029101bc14c9df747875b732101a67f5, type: 3}
-      stars: 1
-      baseSellPrice: 5
-    value: 5
+    value: 2
   itemAndChancePool:
+  - key: {fileID: 11400000, guid: 92021d2c3297f6c46aa0600984f03d89, type: 2}
+    value: 0.104166664
   - key: {fileID: 11400000, guid: 4b6dba8f06525de4b91bc9e2cb9bea9a, type: 2}
     value: 0.104166664
-  - key: {fileID: 11400000, guid: 5aa688cdd24302d4fb76628377f8eda1, type: 2}
-    value: 0.104166664
-  - key: {fileID: 11400000, guid: dc19f61abfd56104cac96fc8fa41d5a0, type: 2}
-    value: 0.125
   - key: {fileID: 11400000, guid: 80661f252054e704c88423b7b57c4c6c, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: b727cb27f2cabdd47a3e72e3ac8f32ef, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: 6726fad5be7eaf747908c800c2ca130b, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: b659f4933c796594c96e0ab5a4515757, type: 2}
     value: 0.125
-  - key: {fileID: 11400000, guid: b727cb27f2cabdd47a3e72e3ac8f32ef, type: 2}
+  - key: {fileID: 11400000, guid: dc19f61abfd56104cac96fc8fa41d5a0, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: 3b6831d8e06385b409a9fb85ab752cf9, type: 2}
     value: 0.08333333

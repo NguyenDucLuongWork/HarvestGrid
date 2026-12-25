@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="DebugPanel.uss" />
+    <ui:VisualElement name="debugRoot" class="debug-root" picking-mode="Ignore">
+        <ui:Label name="fpsLabel" class="fps" text="FPS: --" picking-mode="Ignore" />
+        <ui:Button name="expandButton" class="expand" text="FPS --" />
+        <ui:VisualElement name="console" class="console">
+            <ui:VisualElement class="toolbar">
+                <ui:Toggle name="logToggle" class="filter" text="Log (0)" value="true" />
+                <ui:Toggle name="warningToggle" class="filter" text="Warning (0)" value="true" />
+                <ui:Toggle name="errorToggle" class="filter" text="Error (0)" value="true" />
+                <ui:Toggle name="autoScrollToggle" class="filter" text="Auto scroll" value="true" />
+                <ui:VisualElement class="spacer" />
+                <ui:Button name="clearButton" text="Clear" />
+                <ui:Button name="collapseButton" text="Collapse" />
+                <ui:Button name="closeButton" text="Close" />
+            </ui:VisualElement>
+            <ui:ListView name="logList" class="log-list" fixed-item-height="56" />
+            <ui:ScrollView name="detailScroll" class="detail">
+                <ui:Label name="detailLabel" class="detail-text" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

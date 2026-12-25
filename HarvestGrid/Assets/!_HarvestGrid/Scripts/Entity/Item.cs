@@ -67,16 +67,25 @@ public class Item : ICloneable<Item>
 
     public void Start()
     {
+        if (progressTimer == null)
+            return;
+
         progressTimer.OnCompleted -= Use;   // prevent stacking
         progressTimer.OnCompleted += Use;
         progressTimer.Play();
     }
 
-    public void OnDestroy()
+    public void Stop()
     {
         if (progressTimer == null) return;
+
         progressTimer.OnCompleted -= Use;
         progressTimer.Stop();
+    }
+
+    public void OnDestroy()
+    {
+        Stop();
     }
 
     // Item.Use()

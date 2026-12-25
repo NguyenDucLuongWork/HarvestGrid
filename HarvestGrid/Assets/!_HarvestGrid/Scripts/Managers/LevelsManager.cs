@@ -1,3 +1,4 @@
+using HarvestGrid.Leaderboard;
 using LgTyLib.Core;
 using LgTyLib.Modules.DataPersistence;
 using System;
@@ -53,8 +54,7 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
         if (view == null && UIManager.HasInstance)
             view = UIManager.Instance.loadViewSO;
 
-        int? savedLevelId = GetSavedLevelId();
-        view?.SetLevelsData(levels, finishedLevels, savedLevelId);
+        view?.SetLevelsData(levels, finishedLevels);
         OnLevelsUpdated?.Invoke();
     }
 
@@ -268,18 +268,7 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
             }
         }
 
-        if (UserManager.HasInstance)
-        {
-            UserManager.Instance.SetFinishedLevels(finishedLevels);
-        }
-        else if (DataPersistenceManager.HasInstance)
-        {
-            if (DataPersistenceManager.Instance.HasCurrentPlayer)
-                DataPersistenceManager.Instance.SaveCurrentUserData();
-            else
-                DataPersistenceManager.Instance.SaveUserData("N138");
-        }
-
+        SaveFinishedLevels();
         RefreshAllUI();
     }
 
@@ -287,33 +276,161 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
 
     public int CompleteAllLevelsForDevelopment()
     {
+        return CompleteAllLevelsForDevelopment(out _, out _, out _);
+    }
+
+    public int CompleteAllLevelsForDevelopment(
+        out bool isPlayFabAuthenticated,
+        out int syncQueuedCount,
+        out string summary)
+    {
+        isPlayFabAuthenticated = false;
+        syncQueuedCount = 0;
+        summary = string.Empty;
+
         if (levels == null || levels.Length == 0)
             return 0;
 
         finishedLevels ??= new List<PlayTime>();
         int completedCount = 0;
+        var updatedSummaries = new List<string>();
+        var syncTargets = new List<(int levelId, float seconds)>();
+
         for (int index = 0; index < levels.Length; index++)
         {
-            if (levels[index] == null || IsIndexFinished(index))
+            LevelSO level = levels[index];
+            if (level == null)
                 continue;
 
             while (finishedLevels.Count < index)
                 finishedLevels.Add(null);
 
-            var completion = new PlayTime(0, 0f);
-            if (index == finishedLevels.Count)
-                finishedLevels.Add(completion);
-            else
-                finishedLevels[index] = completion;
+            bool hasValidExisting = IsIndexFinished(index) && finishedLevels[index].TotalSeconds > 0f;
+            if (!hasValidExisting)
+            {
+                float randomSeconds = GenerateRandomDebugCompletionSeconds(level);
+                PlayTime completion = CreatePlayTimeFromSeconds(randomSeconds);
 
-            completedCount++;
+                if (index == finishedLevels.Count)
+                    finishedLevels.Add(completion);
+                else
+                    finishedLevels[index] = completion;
+
+                completedCount++;
+                updatedSummaries.Add($"L{level.levelID}: {LeaderboardUtils.FormatTime(randomSeconds)}");
+                syncTargets.Add((level.levelID, randomSeconds));
+            }
+            else
+            {
+                syncTargets.Add((level.levelID, finishedLevels[index].TotalSeconds));
+            }
         }
 
-        if (completedCount == 0)
-            return 0;
+        if (completedCount > 0)
+        {
+            SaveFinishedLevels();
+            RefreshAllUI();
+        }
 
+        LeaderboardManager lb = LeaderboardManager.GetOrCreate();
+        isPlayFabAuthenticated = lb.IsAuthenticated;
+        if (isPlayFabAuthenticated && syncTargets.Count > 0)
+        {
+            syncQueuedCount = syncTargets.Count;
+            lb.SubmitLevelScoresBatch(
+                syncTargets,
+                (success, uploadedCount, error) =>
+                {
+                    if (success)
+                        Debug.Log($"[LevelsManager] Batch PlayFab rank sync finished: {uploadedCount} level(s) uploaded.");
+                    else
+                        Debug.LogWarning($"[LevelsManager] Batch PlayFab rank sync failed ({uploadedCount} uploaded): {error}");
+                });
+        }
+
+        summary = updatedSummaries.Count > 0
+            ? string.Join(", ", updatedSummaries)
+            : "all levels already had valid times";
+        return completedCount;
+    }
+
+    public bool CompleteLevelForDevelopment(
+        int levelId,
+        float completionSeconds,
+        out string statusMessage,
+        Action<LeaderboardSubmitResult> onLeaderboardSync = null)
+    {
+        if (levels == null || levels.Length == 0)
+        {
+            statusMessage = "Levels array is empty.";
+            return false;
+        }
+
+        LevelSO targetLevel = GetLevelById(levelId);
+        if (targetLevel == null)
+        {
+            statusMessage = $"Level {levelId} was not found.";
+            return false;
+        }
+
+        if (float.IsNaN(completionSeconds) || float.IsInfinity(completionSeconds) ||
+            completionSeconds <= 0f || completionSeconds > LeaderboardUtils.MAX_TIME_SECONDS)
+        {
+            statusMessage = $"Invalid completion time ({completionSeconds}s). Must be > 0 and <= {LeaderboardUtils.MAX_TIME_SECONDS:0}s.";
+            return false;
+        }
+
+        int index = GetLevelIndex(levelId);
+        if (index < 0 || index >= levels.Length)
+        {
+            statusMessage = $"Invalid level index for Level {levelId}.";
+            return false;
+        }
+
+        finishedLevels ??= new List<PlayTime>();
+        while (finishedLevels.Count < index)
+            finishedLevels.Add(null);
+
+        PlayTime completion = CreatePlayTimeFromSeconds(completionSeconds);
+        if (index == finishedLevels.Count)
+            finishedLevels.Add(completion);
+        else
+            finishedLevels[index] = completion;
+
+        SaveFinishedLevels();
+        RefreshAllUI();
+
+        string formatted = LeaderboardUtils.FormatTime(completionSeconds);
+        LeaderboardManager lb = LeaderboardManager.GetOrCreate();
+        if (!lb.IsAuthenticated)
+        {
+            statusMessage = $"Completed Level {levelId} in {formatted} ({completionSeconds:0.##}s) and saved locally. PlayFab rank sync skipped (not signed in with PlayFab).";
+            return true;
+        }
+
+        lb.SubmitLevelScore(
+            levelId,
+            completionSeconds,
+            result =>
+            {
+                if (result.Success)
+                    Debug.Log($"[LevelsManager] Debug complete Level {levelId} synced to PlayFab ({completionSeconds:0.##}s, newBest={result.IsNewBest}).");
+                else
+                    Debug.LogWarning($"[LevelsManager] Debug complete Level {levelId} PlayFab sync failed: {result.ErrorMessage}");
+                onLeaderboardSync?.Invoke(result);
+            },
+            isNewBest: true);
+
+        statusMessage = $"Completed Level {levelId} in {formatted} ({completionSeconds:0.##}s), saved locally, and queued PlayFab rank sync.";
+        return true;
+    }
+
+    private void SaveFinishedLevels()
+    {
         if (UserManager.HasInstance)
+        {
             UserManager.Instance.SetFinishedLevels(finishedLevels);
+        }
         else if (DataPersistenceManager.HasInstance)
         {
             if (DataPersistenceManager.Instance.HasCurrentPlayer)
@@ -321,9 +438,23 @@ public class LevelsManager : BaseSingleton<LevelsManager>, IUserDataPersistence
             else
                 DataPersistenceManager.Instance.SaveUserData("N138");
         }
+    }
 
-        RefreshAllUI();
-        return completedCount;
+    private static PlayTime CreatePlayTimeFromSeconds(float totalSeconds)
+    {
+        float clamped = Mathf.Max(0.1f, totalSeconds);
+        int minutes = Mathf.FloorToInt(clamped / 60f);
+        float seconds = clamped - minutes * 60f;
+        return new PlayTime(minutes, seconds);
+    }
+
+    private static float GenerateRandomDebugCompletionSeconds(LevelSO level)
+    {
+        float budget = level != null && level.timeBudget > 0f ? level.timeBudget : 120f;
+        float minTime = Mathf.Clamp(budget * 0.25f, 5f, Mathf.Max(5f, budget - 1f));
+        float maxTime = Mathf.Clamp(budget * 0.75f, minTime + 1f, Mathf.Max(minTime + 1f, budget * 0.9f));
+        float raw = UnityEngine.Random.Range(minTime, maxTime);
+        return Mathf.Round(raw * 10f) / 10f;
     }
 
     public bool IsLevelFinished(int level)

@@ -158,21 +158,32 @@ public class UILoadPanel : BindedPanel
         {
             lblBadge.RemoveFromClassList("done");
             lblBadge.RemoveFromClassList("go");
+            lblBadge.RemoveFromClassList("icon--check");
+            lblBadge.RemoveFromClassList("icon--play");
+            lblBadge.RemoveFromClassList("icon--lock");
             lvRoot.RemoveFromClassList("lock");
 
             switch (data.status)
             {
                 case LevelStatus.Completed:
-                    lblBadge.text = "✔ Completed";
+                    lblBadge.text = "Completed";
+                    lblBadge.AddToClassList("icon--check");
                     lblBadge.AddToClassList("done");
                     break;
                 case LevelStatus.InProgress:
-                    lblBadge.text = "▶ Playing";
+                    lblBadge.text = "Playing";
+                    lblBadge.AddToClassList("icon--play");
+                    lblBadge.AddToClassList("go");
+                    break;
+                case LevelStatus.Available:
+                    lblBadge.text = "Ready";
+                    lblBadge.AddToClassList("icon--play");
                     lblBadge.AddToClassList("go");
                     break;
                 case LevelStatus.Locked:
                 default:
-                    lblBadge.text = "🔒 Locked";
+                    lblBadge.text = "Locked";
+                    lblBadge.AddToClassList("icon--lock");
                     lvRoot.AddToClassList("lock");
                     break;
             }
@@ -218,8 +229,9 @@ public class UILoadPanel : BindedPanel
 
                     if (req.stars > 0)
                     {
-                        var starLbl = new Label($"{req.stars}★");
+                        var starLbl = new Label(req.stars.ToString());
                         starLbl.AddToClassList("req-star");
+                        AddTextIcon(starLbl, "star", iconOnRight: true);
                         iconWrap.Add(starLbl);
                     }
 
@@ -233,7 +245,7 @@ public class UILoadPanel : BindedPanel
         if (lblTime != null)
         {
             int budgetSeconds = data.levelSO != null ? Mathf.CeilToInt(Mathf.Max(0f, data.levelSO.timeBudget)) : 0;
-            lblTime.text = $"⏱ Time: {budgetSeconds / 60:00}:{budgetSeconds % 60:00}";
+            lblTime.text = $"Time: {budgetSeconds / 60:00}:{budgetSeconds % 60:00}";
         }
 
         bool isLocked = data.status == LevelStatus.Locked;
@@ -241,14 +253,8 @@ public class UILoadPanel : BindedPanel
         if (btnGo != null)
         {
             btnGo.SetEnabled(!isLocked);
-            if (data.hasSavedProgress)
-                btnGo.text = "Continue";
-            else if (data.status == LevelStatus.Completed)
-                btnGo.text = "Replay";
-            else
-                btnGo.text = "Play";
-
-            btnGo.clicked += () => OnPlayLevel(data, data.hasSavedProgress);
+            btnGo.text = "Play New";
+            btnGo.clicked += () => OnPlayLevel(data);
         }
 
         if (btnRank != null)
@@ -270,8 +276,9 @@ public class UILoadPanel : BindedPanel
         rankBox.Clear();
 
         // --- Header ---
-        var header = new Label("🏆 Top Players");
+        var header = new Label("Top Players");
         header.AddToClassList("rk-header");
+        AddTextIcon(header, "trophy");
         rankBox.Add(header);
 
         // --- Loading indicator ---
@@ -381,10 +388,21 @@ public class UILoadPanel : BindedPanel
             if (rankBox.panel == null) return;
             LoadLeaderboardIntoBox(rankBox, data);
         });
-        btn.text = "↺ Refresh";
+        btn.text = "Refresh";
+        AddTextIcon(btn, "refresh");
         btn.AddToClassList("btn");
         btn.AddToClassList("rk-refresh");
         rankBox.Add(btn);
+    }
+
+    /// <summary>Shows an icon from UI/Icons/Icons.uss next to the element's own text.</summary>
+    private static void AddTextIcon(VisualElement element, string iconName, bool iconOnRight = false)
+    {
+        element.AddToClassList("icon");
+        element.AddToClassList("icon-text");
+        if (iconOnRight)
+            element.AddToClassList("icon-text--right");
+        element.AddToClassList($"icon--{iconName}");
     }
 
     private VisualElement CreateRankRow(LeaderboardEntryData entry)
@@ -394,16 +412,14 @@ public class UILoadPanel : BindedPanel
         if (entry.IsCurrentPlayer)
             row.AddToClassList("me");
 
-        string rankText = entry.Rank switch
-        {
-            1 => "🥇",
-            2 => "🥈",
-            3 => "🥉",
-            _ => $"#{entry.Rank}"
-        };
-
-        var posLbl = new Label(rankText);
+        bool hasMedal = entry.Rank >= 1 && entry.Rank <= 3;
+        var posLbl = new Label(hasMedal ? "" : $"#{entry.Rank}");
         posLbl.AddToClassList("p");
+        if (hasMedal)
+        {
+            posLbl.AddToClassList("icon");
+            posLbl.AddToClassList($"icon--medal-{entry.Rank}");
+        }
 
         string nameText = entry.IsCurrentPlayer ? $"{entry.DisplayName} (You)" : entry.DisplayName;
         var nameLbl = new Label(nameText);
@@ -446,7 +462,7 @@ public class UILoadPanel : BindedPanel
         rankBox.Add(row);
     }
 
-    void OnPlayLevel(LevelItemData data, bool loadSaved)
+    void OnPlayLevel(LevelItemData data)
     {
         if (data == null || data.status == LevelStatus.Locked) return;
         if (!LevelsManager.HasInstance) return;
@@ -460,6 +476,6 @@ public class UILoadPanel : BindedPanel
         }
 
         if (targetLevel != null)
-            LevelsManager.Instance.LoadLevel(targetLevel, loadSaved);
+            LevelsManager.Instance.LoadLevel(targetLevel, false);
     }
 }

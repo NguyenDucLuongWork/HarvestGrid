@@ -111,6 +111,31 @@ public class FarmMono : BaseSingleton<FarmMono>, IDataPersistence, IUserDataPers
         return true;
     }
 
+    /// <summary>
+    /// Clears temporary level state while preserving the player's farm slot upgrades.
+    /// Call this when leaving gameplay in a scene shared with Home.
+    /// </summary>
+    public void ClearLevelData()
+    {
+        if (farm == null || farm.FarmSlots == null)
+            return;
+
+        int clearedCount = 0;
+        foreach (FarmSlot farmSlot in farm.FarmSlots)
+        {
+            if (farmSlot == null)
+                continue;
+
+            Plant plant = farmSlot.Plant;
+            if (plant != null && farmSlot.RemovePlant(plant))
+                clearedCount++;
+
+            farmSlot.beingEffected = false;
+        }
+
+        Debug.Log($"Farm '{name}' cleared level data. Removed {clearedCount} plant(s).", this);
+    }
+
 
     public void ProvidingResource(Resource resource, int amount, FarmSlot farmSlot)
     {

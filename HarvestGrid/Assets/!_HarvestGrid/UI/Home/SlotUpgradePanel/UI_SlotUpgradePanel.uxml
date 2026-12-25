@@ -1,9 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../../Icons/Icons.uss" />
     <ui:Style src="UI_SlotUpgradePanel.uss" />
     <ui:VisualElement name="root" class="overlay">
         <ui:VisualElement class="dlg">
             <ui:VisualElement class="ph">
-                <ui:Label name="val-title" text="🌱 Buy Plot" class="ph-title">
+                <ui:Label name="val-title" text="Buy Plot" class="ph-title icon icon-text icon--seedling">
                     <Bindings>
                         <ui:DataBinding property="text" data-source-path="title" binding-mode="ToTarget" />
                     </Bindings>

@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../../Icons/Icons.uss" />
     <ui:Style src="UILevelInfoPanel.uss" />
     <ui:VisualElement name="root" class="hud-root" picking-mode="Ignore">
         <!-- Top Bar (stays on top of screen) -->
@@ -20,12 +21,12 @@
                 <ui:Label name="level-coin-reward" text="First clear: +10 coins" class="level-coin-reward" />
                 <ui:Button name="btn-Help" class="side-icon-btn">
                     <ui:Image name="img-help" class="side-icon-img" picking-mode="Ignore" />
-                    <ui:Label name="lbl-help-fallback" text="💡" class="side-icon-fallback" picking-mode="Ignore" />
+                    <ui:Label name="lbl-help-fallback" text="" class="side-icon-fallback icon icon--bulb" picking-mode="Ignore" />
                 </ui:Button>
 
                 <ui:Button name="btn-Assistant" class="side-icon-btn side-icon-btn--cat">
                     <ui:Image name="img-assistant" class="side-icon-img" picking-mode="Ignore" />
-                    <ui:Label name="lbl-assistant-fallback" text="🐱" class="side-icon-fallback" picking-mode="Ignore" />
+                    <ui:Label name="lbl-assistant-fallback" text="" class="side-icon-fallback icon icon--cat" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
 
@@ -44,13 +45,13 @@
             <ui:VisualElement class="qm-dialog">
                 <ui:VisualElement class="qm-header">
                     <ui:Label text="Menu" class="qm-title" />
-                    <ui:Button name="btn-CloseMenu" text="✕" class="qm-close-btn" />
+                    <ui:Button name="btn-CloseMenu" text="X" class="qm-close-btn" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="qm-body">
-                    <ui:Button name="btn-Home" text="🏠 Home" class="qm-btn qm-btn-home" />
-                    <ui:Button name="btn-Setting" text="⚙ Setting" class="qm-btn qm-btn-setting" />
-                    <ui:Button name="btn-Quit" text="🚪 Quit" class="qm-btn qm-btn-quit" />
+                    <ui:Button name="btn-Home" text="Home" class="qm-btn qm-btn-home icon icon-text icon--home" />
+                    <ui:Button name="btn-Setting" text="Setting" class="qm-btn qm-btn-setting icon icon-text icon--gear" />
+                    <ui:Button name="btn-Quit" text="Quit" class="qm-btn qm-btn-quit icon icon-text icon--door" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

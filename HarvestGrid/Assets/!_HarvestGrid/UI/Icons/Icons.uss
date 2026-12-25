@@ -1,0 +1,146 @@
+/* Shared icons. PNGs are exported from Svg~/ (Unity ignores folders ending in "~").
+   Icon only:        class="icon icon--coin" plus a width and height
+   Icon beside text: class="icon icon-text icon--coin" plus background-size and padding */
+
+.icon {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position-x: center;
+    background-position-y: center;
+}
+
+.icon-text {
+    background-position-x: left;
+}
+
+.icon-text--right {
+    background-position-x: right;
+}
+
+.icon--arrow-up {
+    background-image: url("arrow-up.png");
+}
+
+.icon--bag {
+    background-image: url("bag.png");
+}
+
+.icon--bell {
+    background-image: url("bell.png");
+}
+
+.icon--bulb {
+    background-image: url("bulb.png");
+}
+
+.icon--calendar {
+    background-image: url("calendar.png");
+}
+
+.icon--carrot {
+    background-image: url("carrot.png");
+}
+
+.icon--cash {
+    background-image: url("cash.png");
+}
+
+.icon--cat {
+    background-image: url("cat.png");
+}
+
+.icon--chat {
+    background-image: url("chat.png");
+}
+
+.icon--check {
+    background-image: url("check.png");
+}
+
+.icon--clipboard {
+    background-image: url("clipboard.png");
+}
+
+.icon--clock {
+    background-image: url("clock.png");
+}
+
+.icon--coin {
+    background-image: url("coin.png");
+}
+
+.icon--door {
+    background-image: url("door.png");
+}
+
+.icon--farmer {
+    background-image: url("farmer.png");
+}
+
+.icon--gear {
+    background-image: url("gear.png");
+}
+
+.icon--home {
+    background-image: url("home.png");
+}
+
+.icon--lock {
+    background-image: url("lock.png");
+}
+
+.icon--medal-1 {
+    background-image: url("medal-1.png");
+}
+
+.icon--medal-2 {
+    background-image: url("medal-2.png");
+}
+
+.icon--medal-3 {
+    background-image: url("medal-3.png");
+}
+
+.icon--music {
+    background-image: url("music.png");
+}
+
+.icon--play {
+    background-image: url("play.png");
+}
+
+.icon--refresh {
+    background-image: url("refresh.png");
+}
+
+.icon--seedling {
+    background-image: url("seedling.png");
+}
+
+.icon--smile {
+    background-image: url("smile.png");
+}
+
+.icon--sparkles {
+    background-image: url("sparkles.png");
+}
+
+.icon--speaker {
+    background-image: url("speaker.png");
+}
+
+.icon--star {
+    background-image: url("star.png");
+}
+
+.icon--swap {
+    background-image: url("swap.png");
+}
+
+.icon--touch {
+    background-image: url("touch.png");
+}
+
+.icon--trophy {
+    background-image: url("trophy.png");
+}

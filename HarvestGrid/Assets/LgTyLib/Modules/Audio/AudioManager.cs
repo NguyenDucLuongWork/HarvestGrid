@@ -25,7 +25,8 @@ namespace LgTyLib.Modules.Audio
 
         [SerializeField]
         private AudioSource soundObject;
-
+        [SerializeField] private AudioMixerGroup musicGroup;
+        private AudioSource musicSource;
         public string GroupKey => "AudioSettings";
 
 
@@ -170,6 +171,30 @@ namespace LgTyLib.Modules.Audio
         public void ResetToDefault(SettingsSaveHandler handler)
         {
             ResetToDefaultSetting();
+        }
+
+        public void PlayMusic(AudioClip clip)
+        {
+            if (clip == null) return;
+
+            if (musicSource == null)
+            {
+                musicSource = Instantiate(soundObject, transform);
+                musicSource.outputAudioMixerGroup = musicGroup;
+                musicSource.loop = true;
+                musicSource.spatialBlend = 0f; // nhạc 2D
+                musicSource.volume = 1f;       // âm lượng người chơi do mixer lo
+            }
+
+            if (musicSource.clip == clip && musicSource.isPlaying) return;
+
+            musicSource.clip = clip;
+            musicSource.Play();
+        }
+
+        public void StopMusic()
+        {
+            if (musicSource != null) musicSource.Stop();
         }
     }
 }

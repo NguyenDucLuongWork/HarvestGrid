@@ -1,3 +1,4 @@
+using LgTyLib.DebugPanel;
 using LgTyLib.Modules.ConsoleCommand;
 using LLMUnity;
 using System;
@@ -12,8 +13,8 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Chat UI + MCP/CLI command provider for HarvestGrid.
-/// Uses deterministic C# intent routing and compact fact grounding so small local SLMs (350M-1B)
-/// answer accurately and fast, especially on low-end mobile devices.
+/// Supports Quick mode (deterministic intent routing + compact facts) and
+/// Deep MCP mode (system prompt + full MCP tool access for autonomous reasoning).
 /// </summary>
 public class AIChatBox : MonoBehaviour
 {
@@ -22,10 +23,21 @@ public class AIChatBox : MonoBehaviour
     [TextArea(3, 7)] public string answer;
     [SerializeField] private LLMAgent llmAgent;
 
+    [Header("Mode")]
+    [SerializeField] private bool quickMode = true;
+    public bool QuickMode
+    {
+        get => quickMode;
+        set => SetQuickMode(value);
+    }
+
     private const int MaxChatHistoryLines = 40;
     private const int MaxMemoryTurns = 2;
     private const int MobileLlmTimeoutMs = 12000;
     private const int DesktopLlmTimeoutMs = 20000;
+    private const int DeepMobileLlmTimeoutMs = 25000;
+    private const int DeepDesktopLlmTimeoutMs = 45000;
+    private const int MaxOpenMcpSteps = 4;
     private const float StreamUiIntervalSeconds = 0.12f;
 
     private static bool devModeUnlocked;
@@ -33,12 +45,18 @@ public class AIChatBox : MonoBehaviour
     private bool isSending;
     private bool isDestroyed;
 
+    private bool hasCapturedBaseLlmConfig;
+    private string baseSystemPrompt;
+    private int baseNumPredict;
+    private float baseTemperature;
+
     private VisualElement chatPanelRoot;
     private VisualElement chatTranscript;
     private TextField chatInput;
     private ScrollView chatScroll;
     private Label chatTitle;
     private Label chatStatus;
+    private Toggle quickModeToggle;
     private Label pendingBodyLabel;
     private float lastStreamUiTime;
 
@@ -61,17 +79,10 @@ public class AIChatBox : MonoBehaviour
         public bool pending;
     }
 
-    private enum QueryLanguage
-    {
-        English,
-        Vietnamese
-    }
-
     private sealed class QueryContext
     {
         public string raw;
         public string lower;
-        public QueryLanguage language;
         public int? levelId;
         public string entityQuery;
         public bool wantsLevel;
@@ -96,52 +107,27 @@ public class AIChatBox : MonoBehaviour
 
     private static readonly (string alias, string canonical)[] EntityAliases =
     {
-        ("ca chua", "tomato"),
-        ("cà chua", "tomato"),
         ("tomatoes", "tomato"),
         ("tomato", "tomato"),
-        ("dua leo", "cucumber"),
-        ("dưa leo", "cucumber"),
-        ("dua chuot", "cucumber"),
-        ("dưa chuột", "cucumber"),
         ("cucumbers", "cucumber"),
         ("cucumber", "cucumber"),
-        ("dau", "bean"),
-        ("đậu", "bean"),
         ("beans", "bean"),
         ("bean", "bean"),
-        ("lua mi", "wheat"),
-        ("lúa mì", "wheat"),
-        ("lua", "wheat"),
-        ("lúa", "wheat"),
         ("wheat", "wheat"),
-        ("binh tuoi", "watercan"),
-        ("bình tưới", "watercan"),
-        ("tuoi nuoc", "water"),
-        ("tưới nước", "water"),
         ("watercan", "watercan"),
         ("water can", "watercan"),
-        ("phan bon", "fertilizer"),
-        ("phân bón", "fertilizer"),
+        ("water", "water"),
         ("fertilizer", "fertilizer"),
         ("long scythe", "longscythe"),
         ("longscythe", "longscythe"),
-        ("dai liem", "longscythe"),
-        ("liềm dài", "longscythe"),
         ("scythe", "scythe"),
-        ("liem", "scythe"),
-        ("liềm", "scythe"),
         ("lantern", "lantern"),
-        ("den", "lantern"),
-        ("đèn", "lantern"),
         ("lightbuff", "lightbuff"),
         ("light buff", "lightbuff"),
         ("megabuff", "megabuff"),
         ("mega buff", "megabuff"),
         ("growthbuff", "growthbuff"),
         ("growth buff", "growthbuff"),
-        ("hat giong", "seed"),
-        ("hạt giống", "seed"),
         ("seed", "seed"),
     };
 
@@ -160,6 +146,14 @@ public class AIChatBox : MonoBehaviour
         chatScroll = uiRoot.Q<ScrollView>("chat-scroll");
         chatTitle = uiRoot.Q<Label>("chat-title");
         chatStatus = uiRoot.Q<Label>("chat-status");
+        quickModeToggle = uiRoot.Q<Toggle>("toggle-quick-mode");
+
+        if (quickModeToggle != null)
+        {
+            quickModeToggle.UnregisterValueChangedCallback(OnQuickModeToggleChanged);
+            quickModeToggle.SetValueWithoutNotify(quickMode);
+            quickModeToggle.RegisterValueChangedCallback(OnQuickModeToggleChanged);
+        }
 
         Button sendButton = uiRoot.Q<Button>("btn-chat-send");
         if (sendButton != null)
@@ -230,13 +224,56 @@ public class AIChatBox : MonoBehaviour
 
         if (llmAgent == null) return;
 
-        // Legacy scene assets used numPredict = 30, which cuts answers off mid-sentence.
-        int minTokens = IsLowPowerDevice() ? 110 : 150;
-        if (llmAgent.numPredict > 0 && llmAgent.numPredict < minTokens)
-            llmAgent.numPredict = minTokens;
+        if (!hasCapturedBaseLlmConfig)
+        {
+            baseSystemPrompt = llmAgent.systemPrompt;
+            baseNumPredict = llmAgent.numPredict;
+            baseTemperature = llmAgent.temperature;
+            hasCapturedBaseLlmConfig = true;
+        }
 
-        if (llmAgent.temperature > 0.35f)
-            llmAgent.temperature = 0.2f;
+        ApplyLlmModeConfiguration();
+    }
+
+    private void ApplyLlmModeConfiguration()
+    {
+        if (llmAgent == null) return;
+
+        if (quickMode)
+        {
+            if (!string.IsNullOrWhiteSpace(baseSystemPrompt))
+                llmAgent.systemPrompt = baseSystemPrompt;
+
+            // Legacy scene assets used numPredict = 30, which cuts answers off mid-sentence.
+            int minTokens = IsLowPowerDevice() ? 110 : 150;
+            int targetTokens = baseNumPredict > 0 && baseNumPredict < minTokens ? minTokens : baseNumPredict;
+            if (targetTokens > 0)
+                llmAgent.numPredict = targetTokens;
+
+            llmAgent.temperature = baseTemperature > 0.35f ? 0.2f : baseTemperature;
+        }
+        else
+        {
+            llmAgent.systemPrompt = BuildOpenMcpSystemPrompt();
+            int minDeepTokens = IsLowPowerDevice() ? 220 : 320;
+            llmAgent.numPredict = baseNumPredict <= 0 ? minDeepTokens : Mathf.Max(baseNumPredict, minDeepTokens);
+            // Keep temperature low so small local models reliably emit ACTION tool calls instead of roleplaying.
+            llmAgent.temperature = Mathf.Clamp(baseTemperature > 0f ? Mathf.Min(baseTemperature, 0.25f) : 0.2f, 0.1f, 0.25f);
+        }
+    }
+
+    private void OnQuickModeToggleChanged(ChangeEvent<bool> evt)
+    {
+        SetQuickMode(evt.newValue);
+    }
+
+    public void SetQuickMode(bool enabled)
+    {
+        quickMode = enabled;
+        if (quickModeToggle != null)
+            quickModeToggle.SetValueWithoutNotify(quickMode);
+        ApplyLlmModeConfiguration();
+        RefreshChatHeader();
     }
 
     private static bool IsLowPowerDevice() =>
@@ -275,12 +312,17 @@ public class AIChatBox : MonoBehaviour
             chatTitle.text = devModeUnlocked ? "Debug Mode" : "Snoozy";
         if (chatStatus != null)
         {
+            string modeLabel = quickMode ? "Quick" : "Deep MCP";
             if (devModeUnlocked)
-                chatStatus.text = "Developer tools enabled";
+                chatStatus.text = $"Developer tools enabled · {modeLabel}";
             else if (IsLlmReady())
-                chatStatus.text = IsLowPowerDevice() ? "Online · Fast Mobile AI" : "Online · your cozy farm friend";
+                chatStatus.text = quickMode
+                    ? (IsLowPowerDevice() ? "Online · Quick Mobile AI" : "Online · Quick Mode")
+                    : "Online · Deep MCP Mode";
             else
-                chatStatus.text = "Online · Instant Farm Helper";
+                chatStatus.text = quickMode
+                    ? "Online · Instant Farm Helper"
+                    : "Loading AI · Turn Quick on for instant help";
         }
     }
 
@@ -331,7 +373,10 @@ public class AIChatBox : MonoBehaviour
 
         string preview = partial.Trim();
         if (preview.StartsWith("ACTION:", StringComparison.OrdinalIgnoreCase) ||
-            preview.StartsWith("{", StringComparison.Ordinal))
+            preview.StartsWith("{", StringComparison.Ordinal) ||
+            preview.StartsWith("[", StringComparison.Ordinal) ||
+            preview.StartsWith("```", StringComparison.Ordinal) ||
+            preview.IndexOf("\nACTION:", StringComparison.OrdinalIgnoreCase) >= 0)
             return;
 
         pendingBodyLabel.text = preview;
@@ -374,10 +419,17 @@ public class AIChatBox : MonoBehaviour
             bool isUser = line.sender == "You";
             message.AddToClassList(isUser ? "chat-message-user" : "chat-message-assistant");
 
-            VisualElement avatar = isUser ? new Label("🙂") : new VisualElement();
+            VisualElement avatar = new VisualElement();
             avatar.AddToClassList("message-avatar");
-            if (!isUser)
+            if (isUser)
+            {
+                avatar.AddToClassList("icon");
+                avatar.AddToClassList("icon--smile");
+            }
+            else
+            {
                 avatar.AddToClassList("snoozy-avatar");
+            }
 
             var bubble = new VisualElement();
             bubble.AddToClassList("chat-bubble");
@@ -569,14 +621,16 @@ public class AIChatBox : MonoBehaviour
 
     private void OnDisable()
     {
+        // Scene teardown during Play Mode exit may already be disposing the native LLM.
+        // CancelRequests() calls into that native instance even when no request is active.
+        isDestroyed = true;
+        isSending = false;
         Cmd.Unregister(this);
-        llmAgent?.CancelRequests();
     }
 
     private void OnDestroy()
     {
         isDestroyed = true;
-        llmAgent?.CancelRequests();
     }
 
     [ContextMenu("Send")]
@@ -642,27 +696,30 @@ public class AIChatBox : MonoBehaviour
         if (TryHandleNaturalDebugCommand(userQuestion, out string debugReply))
             return debugReply;
 
-        // 2. Deterministic smart intent & entity router.
+        // 2. Non-Quick mode: minimal cover — system prompt + full MCP access, let the LLM reason freely.
+        if (!quickMode)
+        {
+            if (!IsLlmReady())
+                return "The local AI model is still loading. Enable Quick mode for instant answers, or wait a moment for the model to finish loading.";
+
+            return await RunOpenMcpAgentFlowAsync(userQuestion);
+        }
+
+        // 3. Quick mode: deterministic intent & entity router + compact fact grounding.
         QueryContext ctx = AnalyzeQuery(userQuestion);
         if (ctx.levelId.HasValue) lastLevelHint = ctx.levelId.Value;
         if (!string.IsNullOrEmpty(ctx.entityQuery)) lastEntityHint = ctx.entityQuery;
 
-        // 3. Build compact, accurate game facts + instant fallback answer in <1 ms.
         string compactFacts = BuildCompactFacts(ctx, out string instantFallback);
 
-        // 4. If LLM is unavailable/loading or query is purely deterministic without needing prose,
-        //    we can still use LLM for natural phrasing when ready, or return instantFallback immediately.
         if (!IsLlmReady())
         {
             if (!string.IsNullOrEmpty(instantFallback))
                 return instantFallback;
 
-            return ctx.language == QueryLanguage.Vietnamese
-                ? "Trợ lý AI đang khởi động. Bạn có thể hỏi về mục tiêu màn chơi, vườn cây, túi đồ, cửa hàng hoặc gợi ý bước tiếp theo nhé!"
-                : "The local AI model is still loading, but I can still answer right away about level goals, your farm, inventory, shop, crops, or next moves!";
+            return "The local AI model is still loading, but I can still answer right away about level goals, your farm, inventory, shop, crops, or next moves!";
         }
 
-        // 5. If query has clear game facts (or is a greeting / how-to-play), run ONE fast LLM pass.
         if (ctx.HasGameIntent || ctx.isGreetingOnly || ctx.wantsHowToPlay)
         {
             string prompt = BuildSinglePassPrompt(ctx, compactFacts);
@@ -672,10 +729,9 @@ public class AIChatBox : MonoBehaviour
 
             return !string.IsNullOrEmpty(instantFallback)
                 ? instantFallback
-                : DefaultFallbackMessage(ctx.language);
+                : DefaultFallbackMessage();
         }
 
-        // 6. Unmatched query: allow at most ONE lean tool selection, then ONE grounded summary.
         return await RunLeanFallbackToolFlow(ctx);
     }
 
@@ -699,10 +755,22 @@ public class AIChatBox : MonoBehaviour
 
         if (!devModeUnlocked) return false;
 
-        Match coinMatch = Regex.Match(trimmed, @"(?:add|give|grant|thêm|cộng)\s+(\d+)\s*(?:coin|coins|gold|xu|vàng)?", RegexOptions.IgnoreCase);
+        Match coinMatch = Regex.Match(trimmed, @"(?:add|give|grant)\s+(?:me\s+|us\s+|player\s+)?(\d+)\s*(?:coin|coins|gold)?", RegexOptions.IgnoreCase);
         if (coinMatch.Success && int.TryParse(coinMatch.Groups[1].Value, out int coins))
         {
             reply = DevAddCoins(coins);
+            return true;
+        }
+
+        Match levelCompleteMatch = Regex.Match(
+            trimmed,
+            @"^(?:please\s+)?(?:complete|finish)\s+level\s+#?(\d+)\s+(?:in|with|at)?\s*(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)?$",
+            RegexOptions.IgnoreCase);
+        if (levelCompleteMatch.Success &&
+            int.TryParse(levelCompleteMatch.Groups[1].Value, out int targetLevelId) &&
+            float.TryParse(levelCompleteMatch.Groups[2].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float targetSeconds))
+        {
+            reply = DevCompleteLevel(targetLevelId, targetSeconds);
             return true;
         }
 
@@ -721,33 +789,32 @@ public class AIChatBox : MonoBehaviour
         var ctx = new QueryContext
         {
             raw = userQuestion,
-            lower = lower,
-            language = DetectLanguage(userQuestion)
+            lower = lower
         };
 
-        Match levelMatch = Regex.Match(lower, @"\b(?:level|lv|lvl|man|màn|stage)\s*#?\s*(\d+)\b");
+        Match levelMatch = Regex.Match(lower, @"\b(?:level|lv|lvl|stage)\s*#?\s*(\d+)\b");
         if (levelMatch.Success && int.TryParse(levelMatch.Groups[1].Value, out int parsedLevel))
             ctx.levelId = parsedLevel;
 
         ctx.entityQuery = ExtractCanonicalEntity(lower);
 
-        ctx.wantsDifficulty = ContainsAny(lower, "difficult", "hard", "easy", "tough", "challenging", "difficulty", "khó", "dễ");
-        ctx.wantsProgress = ContainsAny(lower, "progress", "how many more", "left to win", "win condition", "tiến độ", "còn thiếu");
+        ctx.wantsDifficulty = ContainsAny(lower, "difficult", "hard", "easy", "tough", "challenging", "difficulty");
+        ctx.wantsProgress = ContainsAny(lower, "progress", "how many more", "left to win", "win condition");
         ctx.wantsLevel = ctx.levelId.HasValue || ctx.wantsDifficulty ||
-                         ContainsAny(lower, "level", "goal", "objective", "require", "budget", "màn", "mục tiêu", "yêu cầu");
-        ctx.wantsInventory = ContainsAny(lower, "inventory", "bag", "backpack", "coin", "coins", "money", "gold", "storage", "space", "cell", "slot", "túi", "kho", "tiền", "vàng", "xu");
-        ctx.wantsFarm = ContainsAny(lower, "farm", "planted", "growing", "harvest", "water", "sunlight", "stage", "ready", "vườn", "trồng", "thu hoạch", "tưới", "chín");
-        ctx.wantsShop = ContainsAny(lower, "shop", "store", "buy", "purchase", "sell", "offer", "cửa hàng", "mua");
-        ctx.wantsItems = ContainsAny(lower, "item", "tool", "scythe", "watercan", "water can", "fertilizer", "lantern", "buff", "equipment", "vật phẩm", "liềm", "bình tưới", "phân bón", "đèn");
+                         ContainsAny(lower, "level", "goal", "objective", "require", "budget");
+        ctx.wantsInventory = ContainsAny(lower, "inventory", "bag", "backpack", "coin", "coins", "money", "gold", "storage", "space", "cell", "slot");
+        ctx.wantsFarm = ContainsAny(lower, "farm", "planted", "growing", "harvest", "water", "sunlight", "stage", "ready");
+        ctx.wantsShop = ContainsAny(lower, "shop", "store", "buy", "purchase", "sell", "offer");
+        ctx.wantsItems = ContainsAny(lower, "item", "tool", "scythe", "watercan", "water can", "fertilizer", "lantern", "buff", "equipment");
         ctx.wantsPlantOrCrop = !string.IsNullOrEmpty(ctx.entityQuery) && IsPlantOrCropEntity(ctx.entityQuery) ||
-                               ContainsAny(lower, "plant", "crop", "crops", "seed", "seeds", "yield", "star", "stars", "price", "cây", "nông sản", "hạt", "giá bán", "sao");
-        ctx.wantsNextMove = ContainsAny(lower, "next", "move", "hint", "advice", "recommend", "suggest", "help me", "what should i do", "do now", "strategy", "gợi ý", "nên làm", "làm gì", "tiếp theo", "tư vấn");
-        ctx.wantsTime = ContainsAny(lower, "time", "timer", "seconds", "remaining", "how long", "thời gian", "bao lâu", "giây");
-        ctx.wantsProfile = ContainsAny(lower, "profile", "account", "finished", "unlocked", "how many levels", "tài khoản", "đã qua");
-        ctx.wantsHowToPlay = ContainsAny(lower, "how to play", "how do i play", "tutorial", "rules", "cách chơi", "hướng dẫn");
+                               ContainsAny(lower, "plant", "crop", "crops", "seed", "seeds", "yield", "star", "stars", "price");
+        ctx.wantsNextMove = ContainsAny(lower, "next", "move", "hint", "advice", "recommend", "suggest", "help me", "what should i do", "do now", "strategy");
+        ctx.wantsTime = ContainsAny(lower, "time", "timer", "seconds", "remaining", "how long");
+        ctx.wantsProfile = ContainsAny(lower, "profile", "account", "finished", "unlocked", "how many levels");
+        ctx.wantsHowToPlay = ContainsAny(lower, "how to play", "how do i play", "tutorial", "rules");
 
         // Resolve pronoun follow-ups ("how much does it sell for?", "what about its stages?", "is it hard?").
-        if (!ctx.HasGameIntent && ContainsAny(lower, "sell", "stage", "resource", "price", "giá", "giai đoạn", "cần gì"))
+        if (!ctx.HasGameIntent && ContainsAny(lower, "sell", "stage", "resource", "price"))
         {
             if (!string.IsNullOrEmpty(lastEntityHint))
             {
@@ -767,26 +834,12 @@ public class AIChatBox : MonoBehaviour
         }
 
         if (!ctx.HasGameIntent && !ctx.wantsHowToPlay &&
-            ContainsAny(lower, "hi", "hello", "hey", "yo", "chào", "xin chào", "who are you", "thanks", "thank you", "cảm ơn", "bạn là ai"))
+            ContainsAny(lower, "hi", "hello", "hey", "yo", "who are you", "thanks", "thank you"))
         {
             ctx.isGreetingOnly = true;
         }
 
         return ctx;
-    }
-
-    private static QueryLanguage DetectLanguage(string text)
-    {
-        if (Regex.IsMatch(text, "[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]", RegexOptions.IgnoreCase))
-            return QueryLanguage.Vietnamese;
-
-        string lower = " " + text.ToLowerInvariant() + " ";
-        string[] viMarkers = { " ban ", " toi ", " man ", " trong ", " cay ", " cua hang ", " goi y ", " lam gi ", " bao nhieu ", " kho ", " tien ", " vang ", " chao " };
-        foreach (string marker in viMarkers)
-            if (lower.Contains(marker))
-                return QueryLanguage.Vietnamese;
-
-        return QueryLanguage.English;
     }
 
     private static string ExtractCanonicalEntity(string lower)
@@ -810,14 +863,12 @@ public class AIChatBox : MonoBehaviour
         {
             string howTo = "HarvestGrid basics: buy seeds and tools in the shop, fit them in your grid backpack, use seeds on empty farm slots, supply required Water/Fertilizer/Sunlight to grow plants, and harvest required crops before time runs out.";
             facts.AppendLine(howTo);
-            fallbackParts.Add(ctx.language == QueryLanguage.Vietnamese
-                ? "Cách chơi: mua hạt giống và dụng cụ ở cửa hàng, xếp vừa vào balo ô lưới, trồng hạt vào ô đất trống, tưới nước/bón phân để cây lớn rồi thu hoạch đủ mục tiêu trước khi hết giờ."
-                : howTo);
+            fallbackParts.Add(howTo);
         }
 
         if (ctx.wantsNextMove)
         {
-            string smartAdvice = BuildSmartNextMoveSummary(ctx.language);
+            string smartAdvice = BuildSmartNextMoveSummary();
             facts.AppendLine("Next move: " + smartAdvice);
             fallbackParts.Add(smartAdvice);
         }
@@ -825,14 +876,14 @@ public class AIChatBox : MonoBehaviour
         if (ctx.wantsLevel || ctx.wantsDifficulty)
         {
             int targetLevel = ctx.levelId ?? -1;
-            string levelFacts = BuildCompactLevelSummary(targetLevel, includeDifficultyAnalysis: ctx.wantsDifficulty, ctx.language);
+            string levelFacts = BuildCompactLevelSummary(targetLevel, includeDifficultyAnalysis: ctx.wantsDifficulty);
             facts.AppendLine(levelFacts);
             fallbackParts.Add(levelFacts);
         }
 
         if (ctx.wantsProgress && inGameplay)
         {
-            string progressText = BuildCompactProgressSummary(ctx.language);
+            string progressText = BuildCompactProgressSummary();
             facts.AppendLine(progressText);
             fallbackParts.Add(progressText);
         }
@@ -893,11 +944,7 @@ public class AIChatBox : MonoBehaviour
     private string BuildSinglePassPrompt(QueryContext ctx, string compactFacts)
     {
         var sb = new StringBuilder();
-        string langRule = ctx.language == QueryLanguage.Vietnamese
-            ? "Reply warmly and concisely in Vietnamese (1-3 short sentences)."
-            : "Reply warmly and concisely in English (1-3 short sentences).";
-
-        sb.AppendLine($"You are Snoozy, the HarvestGrid helper. {langRule}");
+        sb.AppendLine("You are Snoozy, the HarvestGrid helper. Reply warmly and concisely in English (1-3 short sentences).");
         sb.AppendLine("Use ONLY the Facts below for game numbers/names. Never invent data or show JSON/commands.");
 
         if (recentTurns.Count > 0)
@@ -918,11 +965,207 @@ public class AIChatBox : MonoBehaviour
         return sb.ToString();
     }
 
+    private string BuildOpenMcpSystemPrompt()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("You are Snoozy, the HarvestGrid AI assistant.");
+        sb.AppendLine("Think carefully and use MCP tools whenever the user asks about game data OR asks you to perform an action (such as adding coins or completing levels).");
+        sb.AppendLine("To run an MCP tool, output a line in this exact format:");
+        sb.AppendLine("ACTION: <command_name> [arg]");
+        sb.AppendLine("Examples:");
+        sb.AppendLine("ACTION: get_shop_info");
+        sb.AppendLine("ACTION: dev_add_coin 10");
+        sb.AppendLine("Rules:");
+        sb.AppendLine("- NEVER claim you added coins, completed levels, or know live game numbers unless an [MCP ...] result in this turn confirmed it.");
+        sb.AppendLine("- If a tool is needed, output ACTION: <command_name> [arg] instead of guessing.");
+        sb.AppendLine("- Never output raw JSON objects/arrays or raw tool output to the user. Answer in natural English.");
+        return sb.ToString().TrimEnd();
+    }
+
+    private string BuildFullMcpToolCatalog()
+    {
+        var sb = new StringBuilder();
+        foreach (Cmd.Info info in Cmd.All)
+        {
+            if (info?.Method == null || info.Method.DeclaringType != typeof(AIChatBox))
+                continue;
+
+            if (string.Equals(info.Name, "debug_mode", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(info.Name, "debug_lock", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            sb.Append("- ").Append(Cmd.Usage(info));
+            if (!string.IsNullOrWhiteSpace(info.Description))
+                sb.Append(" : ").Append(info.Description);
+            if (IsProtectedCommand(info.Name))
+                sb.Append(devModeUnlocked ? " [debug unlocked]" : " [debug locked]");
+            sb.AppendLine();
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    private async Task<string> RunOpenMcpAgentFlowAsync(string userQuestion)
+    {
+        string toolCatalog = BuildFullMcpToolCatalog();
+        string pageName = GameManager.HasInstance ? GameManager.Instance.CurrentPage.ToString() : "Gameplay";
+        LevelSO activeOrNext = ResolveLevel(-1);
+        string contextHint = activeOrNext != null
+            ? $"Current screen: {pageName}, active/selected level: {activeOrNext.levelID}, debug mode: {(devModeUnlocked ? "unlocked" : "locked")}."
+            : $"Current screen: {pageName}, debug mode: {(devModeUnlocked ? "unlocked" : "locked")}.";
+
+        var observations = new List<string>();
+        var executedCommands = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int timeoutMs = IsLowPowerDevice() ? DeepMobileLlmTimeoutMs : DeepDesktopLlmTimeoutMs;
+
+        for (int step = 0; step < MaxOpenMcpSteps; step++)
+        {
+            string prompt = BuildOpenMcpStepPrompt(userQuestion, contextHint, toolCatalog, observations);
+            string rawResponse = await InvokeLlmRawWithTimeoutAsync(prompt, streamToUi: false, timeoutMs);
+            if (string.IsNullOrWhiteSpace(rawResponse))
+                break;
+
+            List<string> actions = TryParseActions(rawResponse);
+            if (actions.Count == 0)
+                return await EnsureNonJsonReplyAsync(rawResponse, userQuestion, observations, timeoutMs);
+
+            bool executedAny = false;
+            foreach (string commandLine in actions)
+            {
+                if (!executedCommands.Add(commandLine))
+                    continue;
+
+                string commandName = commandLine.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                if (!IsAllowedMcpCommand(commandName))
+                {
+                    observations.Add($"[MCP {commandLine}] -> error: command '{commandName}' is unavailable.");
+                    executedAny = true;
+                    continue;
+                }
+
+                string result = Cmd.Run(commandLine);
+                observations.Add($"[MCP {commandLine}] -> {Truncate(result, 1400)}");
+                executedAny = true;
+            }
+
+            if (!executedAny)
+                break;
+        }
+
+        if (observations.Count > 0)
+        {
+            var finalSb = new StringBuilder();
+            finalSb.AppendLine(contextHint);
+            finalSb.AppendLine("MCP tool results:");
+            foreach (string obs in observations)
+                finalSb.AppendLine(obs);
+            finalSb.AppendLine($"User: {userQuestion}");
+            finalSb.AppendLine("Give your final helpful answer in natural English based on the MCP results above. Do NOT output JSON or ACTION lines.");
+            finalSb.Append("Snoozy:");
+
+            string finalRaw = await InvokeLlmRawWithTimeoutAsync(finalSb.ToString(), streamToUi: true, timeoutMs);
+            if (!string.IsNullOrWhiteSpace(finalRaw))
+                return await EnsureNonJsonReplyAsync(finalRaw, userQuestion, observations, timeoutMs);
+        }
+
+        return DefaultFallbackMessage();
+    }
+
+    private string BuildOpenMcpStepPrompt(
+        string userQuestion,
+        string contextHint,
+        string toolCatalog,
+        List<string> observations)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(contextHint);
+        sb.AppendLine("Available MCP tools:");
+        sb.AppendLine(toolCatalog);
+
+        if (recentTurns.Count > 0)
+        {
+            sb.AppendLine("Recent conversation:");
+            foreach (var (u, a) in recentTurns)
+            {
+                sb.AppendLine($"User: {u}");
+                sb.AppendLine($"Snoozy: {a}");
+            }
+        }
+
+        if (observations.Count > 0)
+        {
+            sb.AppendLine("MCP observations so far:");
+            foreach (string obs in observations)
+                sb.AppendLine(obs);
+        }
+
+        sb.AppendLine($"User: {userQuestion}");
+        sb.AppendLine("If an MCP tool applies (for data lookup OR an action like dev_add_coin / dev_complete_level / dev_complete_all_levels), reply ONLY with `ACTION: <command_name> [args]`. Otherwise, answer the user directly in natural English (never raw JSON, and never claim an action succeeded without an MCP observation).");
+        sb.Append("Snoozy:");
+        return sb.ToString();
+    }
+
+    private bool IsAllowedMcpCommand(string commandName)
+    {
+        if (string.IsNullOrWhiteSpace(commandName))
+            return false;
+        if (!Cmd.TryGetInfo(commandName, out Cmd.Info toolInfo) || toolInfo.Method.DeclaringType != typeof(AIChatBox))
+            return false;
+        if (string.Equals(commandName, "debug_mode", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(commandName, "debug_lock", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return true;
+    }
+
+    private async Task<string> EnsureNonJsonReplyAsync(
+        string rawResponse,
+        string userQuestion,
+        List<string> observations,
+        int timeoutMs)
+    {
+        string cleaned = CleanLlmResponse(rawResponse);
+        if (!string.IsNullOrWhiteSpace(cleaned))
+            return cleaned;
+
+        string stripped = StripCodeFences(rawResponse);
+        if (LooksLikeRawJson(stripped))
+        {
+            string rewritePrompt =
+                $"Convert the following game data into a friendly, clear English answer for the player's question.\n" +
+                $"Question: {userQuestion}\n" +
+                $"Data:\n{Truncate(stripped, 1400)}\n" +
+                $"Reply in natural English sentences only (no JSON, no braces, no brackets).\nSnoozy:";
+            string rewritten = await InvokeLlmRawWithTimeoutAsync(rewritePrompt, streamToUi: true, timeoutMs);
+            string rewrittenClean = CleanLlmResponse(rewritten);
+            if (!string.IsNullOrWhiteSpace(rewrittenClean))
+                return rewrittenClean;
+        }
+
+        if (observations != null && observations.Count > 0)
+        {
+            string lastObs = observations[observations.Count - 1];
+            int arrowIndex = lastObs.IndexOf("-> ", StringComparison.Ordinal);
+            if (arrowIndex >= 0)
+            {
+                string payload = lastObs.Substring(arrowIndex + 3).Trim();
+                if (!LooksLikeRawJson(payload) && !string.IsNullOrWhiteSpace(payload))
+                    return payload;
+            }
+        }
+
+        return DefaultFallbackMessage();
+    }
+
     private async Task<string> InvokeLlmWithTimeoutAsync(string prompt, bool streamToUi)
+    {
+        int timeoutMs = IsLowPowerDevice() ? MobileLlmTimeoutMs : DesktopLlmTimeoutMs;
+        string raw = await InvokeLlmRawWithTimeoutAsync(prompt, streamToUi, timeoutMs);
+        return CleanLlmResponse(raw);
+    }
+
+    private async Task<string> InvokeLlmRawWithTimeoutAsync(string prompt, bool streamToUi, int timeoutMs)
     {
         if (!IsLlmReady()) return null;
 
-        int timeoutMs = IsLowPowerDevice() ? MobileLlmTimeoutMs : DesktopLlmTimeoutMs;
         Action<string> callback = streamToUi ? UpdatePendingStream : null;
 
         Task<string> chatTask = llmAgent.Chat(prompt, callback, null, addToHistory: false);
@@ -933,8 +1176,7 @@ public class AIChatBox : MonoBehaviour
             return null;
         }
 
-        string raw = await chatTask;
-        return CleanLlmResponse(raw);
+        return await chatTask;
     }
 
     private async Task<string> RunLeanFallbackToolFlow(QueryContext ctx)
@@ -942,37 +1184,36 @@ public class AIChatBox : MonoBehaviour
         const string compactTools =
             "level_goals(id), inventory, farm_status, next_move, get_shop_info, get_plant_info(name), get_item_catalog(name), player_profile";
 
-        string langHint = ctx.language == QueryLanguage.Vietnamese ? "Vietnamese" : "English";
         string selectPrompt =
-            $"You are Snoozy for HarvestGrid. Answer in {langHint} in 1-2 short sentences.\n" +
+            $"You are Snoozy for HarvestGrid. Answer in English in 1-2 short sentences.\n" +
             $"If current game data is needed, output ONE line: ACTION: <command> [arg]\n" +
             $"Tools: {compactTools}\n" +
             $"User: {ctx.raw}\nSnoozy:";
 
         string firstResponse = await InvokeLlmWithTimeoutAsync(selectPrompt, streamToUi: false);
         if (string.IsNullOrWhiteSpace(firstResponse))
-            return DefaultFallbackMessage(ctx.language);
+            return DefaultFallbackMessage();
 
         if (!TryParseAction(firstResponse, out string commandLine))
             return firstResponse;
 
         string commandName = commandLine.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         if (string.IsNullOrWhiteSpace(commandName) || IsProtectedCommand(commandName) || !Cmd.TryGetInfo(commandName, out Cmd.Info toolInfo) || toolInfo.Method.DeclaringType != typeof(AIChatBox))
-            return DefaultFallbackMessage(ctx.language);
+            return DefaultFallbackMessage();
 
         string toolOutput = Cmd.Run(commandLine);
         string summaryPrompt =
-            $"You are Snoozy. Reply warmly in {langHint} (1-2 short sentences) using only these facts:\n" +
+            $"You are Snoozy. Reply warmly in English (1-2 short sentences) using only these facts:\n" +
             $"{Truncate(toolOutput, 450)}\nUser: {ctx.raw}\nSnoozy:";
 
         string finalReply = await InvokeLlmWithTimeoutAsync(summaryPrompt, streamToUi: true);
         return !string.IsNullOrWhiteSpace(finalReply) ? finalReply : GetUserFacingResponse(toolOutput);
     }
 
-    private static string CleanLlmResponse(string response)
+    private static string StripCodeFences(string response)
     {
         if (string.IsNullOrWhiteSpace(response))
-            return null;
+            return string.Empty;
 
         string cleaned = response.Trim();
         if (cleaned.StartsWith("```", StringComparison.Ordinal))
@@ -982,18 +1223,33 @@ public class AIChatBox : MonoBehaviour
             if (firstLineEnd >= 0 && closingFence > firstLineEnd)
                 cleaned = cleaned.Substring(firstLineEnd + 1, closingFence - firstLineEnd - 1).Trim();
         }
+        return cleaned;
+    }
 
-        if ((cleaned.StartsWith("{", StringComparison.Ordinal) && cleaned.EndsWith("}", StringComparison.Ordinal)) ||
-            (cleaned.StartsWith("[", StringComparison.Ordinal) && cleaned.EndsWith("]", StringComparison.Ordinal)))
+    private static bool LooksLikeRawJson(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        string trimmed = text.Trim();
+        return (trimmed.StartsWith("{", StringComparison.Ordinal) && trimmed.EndsWith("}", StringComparison.Ordinal)) ||
+               (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.EndsWith("]", StringComparison.Ordinal));
+    }
+
+    private static string CleanLlmResponse(string response)
+    {
+        if (string.IsNullOrWhiteSpace(response))
+            return null;
+
+        string cleaned = StripCodeFences(response);
+        if (LooksLikeRawJson(cleaned))
             return null;
 
         return cleaned;
     }
 
-    private static string DefaultFallbackMessage(QueryLanguage lang) =>
-        lang == QueryLanguage.Vietnamese
-            ? "Mình chưa có dữ liệu chính xác cho câu hỏi này. Bạn thử hỏi về mục tiêu màn chơi, vườn cây, túi đồ, cửa hàng hoặc gợi ý bước tiếp theo nhé!"
-            : "I'm not sure about that yet. Try asking about level goals, farm status, inventory, shop items, crops, or your next move!";
+    private static string DefaultFallbackMessage() =>
+        "I'm not sure about that yet. Try asking about level goals, farm status, inventory, shop items, crops, or your next move!";
 
     private static string GetUserFacingResponse(string response)
     {
@@ -1003,21 +1259,16 @@ public class AIChatBox : MonoBehaviour
             : "I found the game data, but couldn't summarize it clearly. Please ask about a specific crop, item, or level.";
     }
 
-    private string BuildSmartNextMoveSummary(QueryLanguage lang)
+    private string BuildSmartNextMoveSummary()
     {
         if (!IsInGameplay())
         {
             LevelSO nextLevel = ResolveLevel(-1);
             int coins = UserManager.HasInstance ? UserManager.Instance.CurrentCoins : 0;
             if (nextLevel != null)
-            {
-                return lang == QueryLanguage.Vietnamese
-                    ? $"Bạn đang ở màn hình chính ({coins} xu). Hãy vào Level {nextLevel.levelID} ({Mathf.CeilToInt(nextLevel.timeBudget)}s) để bắt đầu trồng trọt!"
-                    : $"You are on the Home screen with {coins} account coins. Start Level {nextLevel.levelID} ({Mathf.CeilToInt(nextLevel.timeBudget)}s budget) to begin farming!";
-            }
-            return lang == QueryLanguage.Vietnamese
-                ? $"Bạn đang ở màn hình chính ({coins} xu). Hãy chọn một màn chơi để bắt đầu!"
-                : $"You are on the Home screen with {coins} account coins. Pick a level to play!";
+                return $"You are on the Home screen with {coins} account coins. Start Level {nextLevel.levelID} ({Mathf.CeilToInt(nextLevel.timeBudget)}s budget) to begin farming!";
+
+            return $"You are on the Home screen with {coins} account coins. Pick a level to play!";
         }
 
         var notes = new List<string>();
@@ -1042,13 +1293,11 @@ public class AIChatBox : MonoBehaviour
         }
 
         if (ready > 0)
-            notes.Add(lang == QueryLanguage.Vietnamese ? $"Thu hoạch ngay {ready} cây đã chín" : $"Harvest {ready} ready crop(s) now");
+            notes.Add($"Harvest {ready} ready crop(s) now");
         if (neededResources.Count > 0)
-            notes.Add(lang == QueryLanguage.Vietnamese
-                ? $"Cung cấp {string.Join(", ", neededResources.Distinct().Take(3))} cho cây đang lớn"
-                : $"Supply {string.Join(", ", neededResources.Distinct().Take(3))} to growing plants");
+            notes.Add($"Supply {string.Join(", ", neededResources.Distinct().Take(3))} to growing plants");
         if (empty > 0)
-            notes.Add(lang == QueryLanguage.Vietnamese ? $"Còn {empty} ô đất trống có thể trồng thêm" : $"{empty} empty farm slot(s) available");
+            notes.Add($"{empty} empty farm slot(s) available");
 
         if (AIHelper.HasInstance)
         {
@@ -1062,7 +1311,7 @@ public class AIChatBox : MonoBehaviour
             : "Keep tending your crops and check the shop for useful tools.";
     }
 
-    private string BuildCompactLevelSummary(int levelId, bool includeDifficultyAnalysis, QueryLanguage lang)
+    private string BuildCompactLevelSummary(int levelId, bool includeDifficultyAnalysis)
     {
         LevelSO level = ResolveLevel(levelId);
         if (level == null)
@@ -1071,7 +1320,7 @@ public class AIChatBox : MonoBehaviour
         List<GoalInfo> goals = ExtractGoals(level);
         string goalText = goals.Count == 0
             ? "none"
-            : string.Join(", ", goals.Select(g => $"{g.amount} {g.cropName} ({g.stars}★)"));
+            : string.Join(", ", goals.Select(g => $"{g.amount} {g.cropName} ({g.stars}-star)"));
 
         int totalGoalCrops = goals.Sum(g => g.amount);
         int farmSlots = CountActiveFarmSlots(level.farmMono?.Farm);
@@ -1086,15 +1335,15 @@ public class AIChatBox : MonoBehaviour
 
         float secPerCrop = totalGoalCrops > 0 ? level.timeBudget / totalGoalCrops : level.timeBudget;
         string rating = secPerCrop < 9f || totalGoalCrops >= 10
-            ? (lang == QueryLanguage.Vietnamese ? "Khá căng thẳng (ít thời gian cho mỗi cây)" : "Challenging (tight time per crop)")
+            ? "Challenging (tight time per crop)"
             : secPerCrop < 15f
-                ? (lang == QueryLanguage.Vietnamese ? "Trung bình (cần quản lý túi đồ và tưới cây hợp lý)" : "Moderate (balanced time and gold)")
-                : (lang == QueryLanguage.Vietnamese ? "Dễ thở (nhiều thời gian để hoàn thành)" : "Comfortable (generous time budget)");
+                ? "Moderate (balanced time and gold)"
+                : "Comfortable (generous time budget)";
 
         return $"{baseSummary} Difficulty assessment: {rating} (~{secPerCrop:F1}s per required crop).";
     }
 
-    private string BuildCompactProgressSummary(QueryLanguage lang)
+    private string BuildCompactProgressSummary()
     {
         if (!IsInGameplay())
             return "You are not currently inside a level.";
@@ -1106,7 +1355,7 @@ public class AIChatBox : MonoBehaviour
         if (progress.Count == 0) return $"Level {level.levelID} has no crop goals configured.";
 
         int remainingSeconds = GameplayPageController.HasInstance ? Mathf.CeilToInt(Mathf.Max(0f, GameplayPageController.Instance.RemainingTime)) : 0;
-        var parts = progress.Select(g => $"{g.cropName} ({g.stars}★): {g.harvested}/{g.target} harvested, {g.plantedYield} planted, {g.remaining} still needed");
+        var parts = progress.Select(g => $"{g.cropName} ({g.stars}-star): {g.harvested}/{g.target} harvested, {g.plantedYield} planted, {g.remaining} still needed");
         return $"Level {level.levelID} ({remainingSeconds}s left): {string.Join("; ", parts)}.";
     }
 
@@ -1188,7 +1437,7 @@ public class AIChatBox : MonoBehaviour
                 }
 
                 string cropSummary = plant.Crop != null
-                    ? $"yields ~{plant.AverageCropCount} {DisplayCrop(plant.Crop)} ({plant.Crop.Stars}★, sells {plant.Crop.GetSellPrice()}g)"
+                    ? $"yields ~{plant.AverageCropCount} {DisplayCrop(plant.Crop)} ({plant.Crop.Stars}-star, sells {plant.Crop.GetSellPrice()}g)"
                     : $"yields ~{plant.AverageCropCount}";
 
                 entries.Add($"{plant.Name}: {cropSummary}; growth: {stageText}");
@@ -1201,7 +1450,7 @@ public class AIChatBox : MonoBehaviour
             {
                 Crop crop = asset?.crop;
                 if (crop == null || !Matches(query, crop.CropID, crop.Name)) continue;
-                entries.Add($"{crop.Name} ({crop.Stars}★): base {crop.BaseSellPrice}g, sell price {crop.GetSellPrice()}g");
+                entries.Add($"{crop.Name} ({crop.Stars}-star): base {crop.BaseSellPrice}g, sell price {crop.GetSellPrice()}g");
             }
         }
 
@@ -1397,27 +1646,120 @@ public class AIChatBox : MonoBehaviour
         }
     }
 
-    private static bool TryParseAction(string response, out string commandLine)
+    private static List<string> TryParseActions(string response)
     {
-        commandLine = null;
-        if (string.IsNullOrWhiteSpace(response)) return false;
+        var actions = new List<string>();
+        if (string.IsNullOrWhiteSpace(response))
+            return actions;
 
-        string text = response.Trim();
-        if (text.StartsWith("```", StringComparison.Ordinal))
+        string text = StripCodeFences(response);
+        const string actionPrefix = "ACTION:";
+        string[] lines = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (string rawLine in lines)
         {
-            int firstLineEnd = text.IndexOf('\n');
-            int closingFence = text.LastIndexOf("```", StringComparison.Ordinal);
-            if (firstLineEnd >= 0 && closingFence > firstLineEnd)
-                text = text.Substring(firstLineEnd + 1, closingFence - firstLineEnd - 1).Trim();
+            string line = rawLine.Trim();
+            int actionIdx = line.IndexOf(actionPrefix, StringComparison.OrdinalIgnoreCase);
+            if (actionIdx >= 0)
+            {
+                string cmd = NormalizeActionCommandLine(line.Substring(actionIdx + actionPrefix.Length));
+                if (!string.IsNullOrEmpty(cmd))
+                    actions.Add(cmd);
+                continue;
+            }
+
+            // Also accept a bare MCP command line such as `dev_add_coin 10` or `get_level_info(1)`.
+            string bareNormalized = NormalizeActionCommandLine(line);
+            string firstToken = bareNormalized.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            if (!string.IsNullOrEmpty(firstToken) &&
+                Cmd.TryGetInfo(firstToken, out Cmd.Info info) &&
+                info.Method.DeclaringType == typeof(AIChatBox))
+            {
+                actions.Add(bareNormalized);
+            }
         }
 
-        string firstLine = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
-        const string actionPrefix = "ACTION:";
-        if (firstLine == null || !firstLine.StartsWith(actionPrefix, StringComparison.OrdinalIgnoreCase))
-            return false;
+        if (actions.Count == 0 && LooksLikeRawJson(text))
+        {
+            string jsonAction = TryExtractJsonToolCall(text);
+            if (!string.IsNullOrEmpty(jsonAction))
+                actions.Add(jsonAction);
+        }
 
-        commandLine = firstLine.Substring(actionPrefix.Length).Trim();
-        return commandLine.Length > 0;
+        return actions;
+    }
+
+    private static string NormalizeActionCommandLine(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        string cmd = raw.Trim().Trim('`');
+        Match callMatch = Regex.Match(cmd, @"^([A-Za-z0-9_]+)\s*\((.*)\)\s*;?$");
+        if (callMatch.Success)
+        {
+            string name = callMatch.Groups[1].Value;
+            string argsRaw = callMatch.Groups[2].Value.Trim();
+            if (string.IsNullOrEmpty(argsRaw))
+                return name;
+
+            string[] parts = argsRaw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(p => p.Trim().Trim('"', '\''))
+                .Where(p => p.Length > 0)
+                .ToArray();
+            return parts.Length > 0 ? $"{name} {string.Join(" ", parts)}" : name;
+        }
+
+        return cmd;
+    }
+
+    private static string TryExtractJsonToolCall(string json)
+    {
+        Match nameMatch = Regex.Match(json, @"""(?:name|command|tool|action)""\s*:\s*""([A-Za-z0-9_]+)""", RegexOptions.IgnoreCase);
+        if (!nameMatch.Success)
+            return null;
+
+        string toolName = nameMatch.Groups[1].Value;
+        if (!Cmd.TryGetInfo(toolName, out Cmd.Info info) || info.Method.DeclaringType != typeof(AIChatBox))
+            return null;
+
+        var args = new List<string>();
+        if (info.Params != null)
+        {
+            foreach (var param in info.Params)
+            {
+                string pName = Regex.Escape(param.Name);
+                Match numMatch = Regex.Match(json, $@"""{pName}""\s*:\s*(-?\d+(?:\.\d+)?)", RegexOptions.IgnoreCase);
+                if (numMatch.Success)
+                {
+                    args.Add(numMatch.Groups[1].Value);
+                    continue;
+                }
+
+                Match strMatch = Regex.Match(json, $@"""{pName}""\s*:\s*""([^""]+)""", RegexOptions.IgnoreCase);
+                if (strMatch.Success)
+                    args.Add(strMatch.Groups[1].Value);
+            }
+        }
+
+        if (args.Count > 0)
+            return $"{toolName} {string.Join(" ", args)}";
+
+        Match numArg = Regex.Match(json, @"""(?:amount|levelId|seconds|id|arg|args)""\s*:\s*(-?\d+(?:\.\d+)?)", RegexOptions.IgnoreCase);
+        if (numArg.Success)
+            return $"{toolName} {numArg.Groups[1].Value}";
+
+        Match strArg = Regex.Match(json, @"""(?:query|name|code|arg|args)""\s*:\s*""([^""]+)""", RegexOptions.IgnoreCase);
+        if (strArg.Success && !string.Equals(strArg.Groups[1].Value, toolName, StringComparison.OrdinalIgnoreCase))
+            return $"{toolName} {strArg.Groups[1].Value}";
+
+        return toolName;
+    }
+
+    private static bool TryParseAction(string response, out string commandLine)
+    {
+        List<string> actions = TryParseActions(response);
+        commandLine = actions.Count > 0 ? actions[0] : null;
+        return commandLine != null;
     }
 
     private static bool IsProtectedCommand(string commandName) =>
@@ -1427,6 +1769,14 @@ public class AIChatBox : MonoBehaviour
     // ============================================================
     // MCP & CLI COMMANDS
     // ============================================================
+    [Preserve, Command("Toggle debug panel", Name = "toggle_debug_panel")]
+
+    private string ToggleDebugPanel()
+    {
+        DebugPanelManager.Toggle();
+        return "Toggled debug panel";
+
+    }
 
     [Preserve, Command("List every configured level with rewards, time budget, and completion status", Name = "get_levels")]
     private string GetLevels()
@@ -1664,7 +2014,7 @@ public class AIChatBox : MonoBehaviour
 
         if (level != null)
             foreach (GoalInfo g in ExtractGoals(level))
-                result.goals.Add($"{g.amount} {g.cropName} ({g.stars}★)");
+                result.goals.Add($"{g.amount} {g.cropName} ({g.stars}-star)");
 
         if (StoringSpaceManager.HasInstance && StoringSpaceManager.Instance.StoringSpace != null)
         {
@@ -1718,7 +2068,7 @@ public class AIChatBox : MonoBehaviour
     private string GetPlayerProfile() => BuildCompactProfileSummary();
 
     [Preserve, Command("Summarize a level's crop goals, starting gold, and time limit; omit ID for active/next level", Name = "level_goals")]
-    private string GetLevelGoals(int levelId = -1) => BuildCompactLevelSummary(levelId, includeDifficultyAnalysis: false, QueryLanguage.English);
+    private string GetLevelGoals(int levelId = -1) => BuildCompactLevelSummary(levelId, includeDifficultyAnalysis: false);
 
     [Preserve, Command("Summarize the player's coins, stored items, and harvested crops", Name = "inventory")]
     private string GetInventorySummary()
@@ -1740,7 +2090,7 @@ public class AIChatBox : MonoBehaviour
                 if (stored?.Item != null) items.Add(stored.Item.Name);
         if (inventory.Crops != null)
             foreach (var entry in inventory.Crops)
-                if (entry.Key != null) crops.Add($"{entry.Value} {DisplayCrop(entry.Key)} ({entry.Key.Stars}★)");
+                if (entry.Key != null) crops.Add($"{entry.Value} {DisplayCrop(entry.Key)} ({entry.Key.Stars}-star)");
 
         return $"Gold: {inventory.Money}. Stored items: {(items.Count > 0 ? string.Join(", ", items) : "none")}. " +
                $"Harvested crops: {(crops.Count > 0 ? string.Join(", ", crops) : "none")}.";
@@ -1786,7 +2136,7 @@ public class AIChatBox : MonoBehaviour
     }
 
     [Preserve, Command("Give a next-step recommendation from the current farm and shop state", Name = "next_move")]
-    private string GetNextMove() => BuildSmartNextMoveSummary(QueryLanguage.English);
+    private string GetNextMove() => BuildSmartNextMoveSummary();
 
     [Preserve, Command("Report the active level's remaining time in seconds", Name = "remaining_time")]
     private string GetRemainingTime()
@@ -1866,7 +2216,7 @@ public class AIChatBox : MonoBehaviour
         return $"Added {amount} coins. User balance: {UserManager.Instance.userData.coin}.";
     }
 
-    [Preserve, Command("Complete every configured level; requires debug mode", Name = "dev_complete_all_levels")]
+    [Preserve, Command("Complete every configured level with random times, save, and sync to PlayFab leaderboard; requires debug mode", Name = "dev_complete_all_levels")]
     private string DevCompleteAllLevels()
     {
         if (!devModeUnlocked)
@@ -1874,10 +2224,30 @@ public class AIChatBox : MonoBehaviour
         if (!LevelsManager.HasInstance)
             return "LevelsManager is unavailable.";
 
-        int completed = LevelsManager.Instance.CompleteAllLevelsForDevelopment();
+        int completed = LevelsManager.Instance.CompleteAllLevelsForDevelopment(
+            out bool isPlayFabAuth,
+            out int syncQueuedCount,
+            out string summary);
+
+        string syncNote = isPlayFabAuth
+            ? $"Queued PlayFab rank sync for {syncQueuedCount} level(s)."
+            : "PlayFab rank sync skipped (not signed in with PlayFab).";
+
         return completed > 0
-            ? $"Completed {completed} remaining levels."
-            : "No remaining levels to complete.";
+            ? $"Completed {completed} level(s) ({summary}) and saved locally. {syncNote}"
+            : $"No new levels needed local completion ({summary}). {syncNote}";
+    }
+
+    [Preserve, Command("Complete a specific level with a given completion time in seconds, save, and sync to PlayFab leaderboard; requires debug mode", Name = "dev_complete_level")]
+    private string DevCompleteLevel(int levelId, float seconds)
+    {
+        if (!devModeUnlocked)
+            return "Debug mode is locked. Enter it with cli debug_mode <code>.";
+        if (!LevelsManager.HasInstance)
+            return "LevelsManager is unavailable.";
+
+        LevelsManager.Instance.CompleteLevelForDevelopment(levelId, seconds, out string statusMessage);
+        return statusMessage;
     }
 
     private LevelSO ResolveLevel(int levelId)

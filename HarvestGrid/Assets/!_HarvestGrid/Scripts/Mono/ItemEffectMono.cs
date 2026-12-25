@@ -163,6 +163,17 @@ public class ItemEffectMono : MonoBehaviour
         callback?.Invoke(gameObject);
     }
 
+    public void CancelForLevelExit()
+    {
+        isPlaying = false;
+        currentTween?.Kill();
+        currentTween = null;
+        remainingTime = 0f;
+        onFinished = null;
+        SetEffected(useContext, false);
+        gameObject.SetActive(false);
+    }
+
     private static void SetEffected(ItemUseContext ctx, bool value)
     {
         if (ctx?.TargetSlot == null) return;

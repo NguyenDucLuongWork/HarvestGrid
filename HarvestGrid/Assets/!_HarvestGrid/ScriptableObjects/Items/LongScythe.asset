@@ -15,9 +15,9 @@ MonoBehaviour:
   useConfig:
   - type: 0
     plantPrototype: {fileID: 0}
-  footprintWidth: 1
-  footprintHeight: 1
-  footprintGrid: 00y
+  footprintWidth: 2
+  footprintHeight: 3
+  footprintGrid: 010101000100y
   item:
     id: LongScythe
     name: LongScythe
@@ -29,7 +29,7 @@ MonoBehaviour:
     footprint:
       width: 2
       height: 3
-      requiringFlat: 010101000100y
+      requiringFlat: 010001000101y
       gameObject: {fileID: 0}
     progressTimer:
       duration: 4

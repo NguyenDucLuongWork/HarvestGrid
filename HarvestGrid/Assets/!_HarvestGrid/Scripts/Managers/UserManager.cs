@@ -87,6 +87,32 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
         return true;
     }
 
+    [ContextMenu("Development/Finish All Levels and Save")]
+    private void FinishAllLevelsAndSave()
+    {
+        if (userData == null)
+            Load();
+
+        if (!LevelsManager.HasInstance)
+        {
+            UnityEngine.Debug.LogWarning("[UserManager] Cannot finish all levels: LevelsManager is not available.", this);
+            return;
+        }
+
+        userData ??= new UserData();
+        LevelsManager.Instance.LoadUserData(userData);
+        int completedCount = LevelsManager.Instance.CompleteAllLevelsForDevelopment(
+            out bool isPlayFabAuth,
+            out int syncQueuedCount,
+            out string summary);
+        UnityEngine.Debug.Log(
+            $"[UserManager] Finished all levels. Newly completed: {completedCount} ({summary}). " +
+            (isPlayFabAuth
+                ? $"Queued PlayFab rank sync for {syncQueuedCount} level(s)."
+                : "PlayFab rank sync skipped (not signed in with PlayFab)."),
+            this);
+    }
+
     [ContextMenu("Development/Reset All Level Completions and Save")]
     private void ResetAllLevelCompletionsAndSave()
     {
@@ -144,7 +170,15 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
     {
         if (amount == 0) return;
         userData ??= new UserData();
-        userData.coin += amount;
+        userData.localCoinDelta += amount;
+        userData.coin = Math.Max(0, userData.coin + amount);
+
+        if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
+        {
+            UIManager.Instance.homeViewSO.Data.userData = userData;
+            UIManager.Instance.homeViewSO.Sync();
+        }
+
         OnCoinsChanged?.Invoke(userData.coin);
     }
 
@@ -156,10 +190,13 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
     {
         userData ??= new UserData();
         int savedBeginnerBonus = userData.beginnerCoinsGranted ? 5 : 0;
-        userData.coin = Math.Max(0, authoritativeCoins) + savedBeginnerBonus;
+        userData.coin = Math.Max(0, authoritativeCoins + savedBeginnerBonus + userData.localCoinDelta);
 
         if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
+        {
             UIManager.Instance.homeViewSO.Data.userData = userData;
+            UIManager.Instance.homeViewSO.Sync();
+        }
 
         OnCoinsChanged?.Invoke(userData.coin);
         Save();
@@ -187,6 +224,8 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
 
         userData ??= new UserData();
         int previousCoins = userData.coin;
+        int previousDelta = userData.localCoinDelta;
+        userData.localCoinDelta += amount;
         userData.coin = previousCoins + amount;
 
         bool saved = DataPersistenceManager.Instance.HasCurrentPlayer
@@ -197,12 +236,16 @@ public class UserManager : BaseSingleton<UserManager>, IUserDataPersistence
         {
             // Rollback để tránh trạng thái cộng Coins trong RAM nhưng lưu đĩa thất bại
             userData.coin = previousCoins;
+            userData.localCoinDelta = previousDelta;
             OnCoinsChanged?.Invoke(userData.coin);
             return false;
         }
 
         if (UIManager.HasInstance && UIManager.Instance.homeViewSO != null && UIManager.Instance.homeViewSO.Data != null)
+        {
             UIManager.Instance.homeViewSO.Data.userData = userData;
+            UIManager.Instance.homeViewSO.Sync();
+        }
 
         OnCoinsChanged?.Invoke(userData.coin);
         return true;

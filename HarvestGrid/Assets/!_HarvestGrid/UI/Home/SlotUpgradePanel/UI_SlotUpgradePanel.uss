@@ -117,3 +117,8 @@
     border-color: #888888;
     color: #ffffff;
 }
+
+.ph-title.icon-text {
+    background-size: 68px 68px;
+    padding-left: 82px;
+}

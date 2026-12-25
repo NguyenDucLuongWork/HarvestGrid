@@ -25,6 +25,7 @@ namespace LgTyLib.Modules.DataPersistence
         private string currentUsername;
         private bool cloudSyncReady = false;
         private const string CloudSavePrefix = "HG_SAVE_";
+        private const string CloudUserDataKey = "HG_USER_DATA";
 
         // ── Events ───────────────────────────────────────────────────
         public static event Action<SaveSlotId> OnGameLoaded;
@@ -88,6 +89,17 @@ namespace LgTyLib.Modules.DataPersistence
                     {
                         foreach (var pair in result.Data)
                         {
+                            if (pair.Key == CloudUserDataKey && !string.IsNullOrEmpty(currentPlayerId))
+                            {
+                                UserData cloudUserData = JsonUtility.FromJson<UserData>(pair.Value.Value);
+                                if (cloudUserData != null)
+                                {
+                                    fileDataHandler.SaveUserDataForPlayer(currentPlayerId, cloudUserData);
+                                    Debug.Log("Restored cloud user data.");
+                                }
+                                continue;
+                            }
+
                             if (!pair.Key.StartsWith(CloudSavePrefix))
                                 continue;
 
@@ -282,6 +294,7 @@ namespace LgTyLib.Modules.DataPersistence
                     udp.SaveUserData(ref userData);
 
                 fileDataHandler.SaveUserDataForPlayer(currentPlayerId, userData);
+                UploadUserDataToCloud(userData);
 
                 Debug.Log($"User data saved for player {currentPlayerId}.");
                 OnUserDataSaved?.Invoke();
@@ -338,6 +351,32 @@ namespace LgTyLib.Modules.DataPersistence
                         $"Cloud upload failed: {error.GenerateErrorReport()}"
                     );
                 }
+            );
+        }
+
+        private void UploadUserDataToCloud(UserData data)
+        {
+            if (!cloudSyncReady || !AuthSession.IsAuthenticated || data == null)
+                return;
+
+            string json = JsonUtility.ToJson(data);
+            int byteCount = Encoding.UTF8.GetByteCount(json);
+            if (byteCount > 10 * 1024)
+            {
+                Debug.LogWarning($"UserData exceeds 10KB cloud limit ({byteCount} bytes); skipped PlayFab UserData upload.");
+                return;
+            }
+
+            PlayFabClientAPI.UpdateUserData(
+                new UpdateUserDataRequest
+                {
+                    Data = new Dictionary<string, string>
+                    {
+                        { CloudUserDataKey, json }
+                    }
+                },
+                _ => Debug.Log("Cloud user data uploaded."),
+                error => Debug.LogWarning($"Cloud user data upload failed: {error.ErrorMessage}")
             );
         }
 

@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4880e8b91fab4f649a913bbc8fccde90, type: 3}
+  m_Name: LevelSO13
+  m_EditorClassIdentifier: Assembly-CSharp::LevelSO
+  levelID: 13
+  timeBudget: 100
+  startingMoney: 50
+  coinReward: 10
+  farmMono: {fileID: 7061462486974703871, guid: 7a587773da01a2540a20f5a0c4fd8851, type: 3}
+  storingSpaceSO: {fileID: 11400000, guid: 0ec8b0d243ba2e748838f384b7643548, type: 2}
+  requiredCrops:
+  - id: Bean
+    stars: 2
+    amount: 3
+  - id: Wheat
+    stars: 1
+    amount: 4
+  itemPool:
+  - id: Seed_Bean
+    chance: 0.104166664
+  - id: Seed_Wheat
+    chance: 0.104166664
+  - id: MegaBuff
+    chance: 0.125
+  - id: WaterCan
+    chance: 0.125
+  - id: LightBuff
+    chance: 0.125
+  - id: Fertilizer
+    chance: 0.125
+  - id: GrowthBuff
+    chance: 0.125
+  - id: LongScythe
+    chance: 0.08333333
+  - id: Scythe
+    chance: 0.08333333
+  requiringCrops:
+  - key:
+      id: 
+      cropID: Bean
+      name: Bean
+      icon: {fileID: -5973520735238753905, guid: 51df052eb846a6249a21c6f3b9fb928e, type: 3}
+      stars: 2
+      baseSellPrice: 4
+    value: 3
+  - key:
+      id: 
+      cropID: Wheat
+      name: Wheat
+      icon: {fileID: -2982861900750775558, guid: 521116c90e5dc144db011dbdc15184cf, type: 3}
+      stars: 1
+      baseSellPrice: 2
+    value: 4
+  itemAndChancePool:
+  - key: {fileID: 11400000, guid: 1b3ebf51e03c73a479ebc0c658d7887a, type: 2}
+    value: 0.104166664
+  - key: {fileID: 11400000, guid: 92021d2c3297f6c46aa0600984f03d89, type: 2}
+    value: 0.104166664
+  - key: {fileID: 11400000, guid: 80661f252054e704c88423b7b57c4c6c, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: b727cb27f2cabdd47a3e72e3ac8f32ef, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: dc19f61abfd56104cac96fc8fa41d5a0, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: 6726fad5be7eaf747908c800c2ca130b, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: b659f4933c796594c96e0ab5a4515757, type: 2}
+    value: 0.125
+  - key: {fileID: 11400000, guid: 3b6831d8e06385b409a9fb85ab752cf9, type: 2}
+    value: 0.08333333
+  - key: {fileID: 11400000, guid: e7ae9fd4d0e1a3f44abace12cd02047e, type: 2}
+    value: 0.08333333
