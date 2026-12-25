@@ -14,18 +14,6 @@ public class UIUserPanel : BindedPanel
 
     protected override object DataSource => so != null ? so.userView : null;
 
-    [UIAction("save")]
-    public void OnSaveClicked()
-    {
-        if (so != null && so.userView != null)
-        {
-            Debug.Log($"[UIUserPanel] Saved farmer profile! Name: '{so.userView.username}'");
-            if (UserManager.HasInstance)
-                UserManager.Instance.Save();
-            Refresh();
-        }
-    }
-
     [UIAction("logout")]
     public void OnLogoutClicked()
     {

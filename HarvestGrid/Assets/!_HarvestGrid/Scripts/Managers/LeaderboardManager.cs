@@ -10,8 +10,12 @@ namespace HarvestGrid.Leaderboard
 {
     public class LeaderboardManager : BaseSingleton<LeaderboardManager>
     {
+        private const int MaxStatsPerBatch = 25;
         private int currentRequestId = 0;
         private bool isDisplayNameSynced = false;
+        private bool isDisplayNameSyncing = false;
+        private readonly Queue<Action<Action>> statWriteQueue = new();
+        private bool isStatWriteInFlight = false;
 
         public static LeaderboardManager GetOrCreate()
         {
@@ -97,63 +101,251 @@ namespace HarvestGrid.Leaderboard
             string statName = LeaderboardUtils.GetLeaderboardName(levelId);
             int statValue = LeaderboardUtils.TimeToStatistic(completionTime);
 
-            // Check PlayFab's authoritative Best Time first (do not rely solely on local save)
-            var getStatsRequest = new GetPlayerStatisticsRequest
+            EnqueueStatWrite(done =>
             {
-                StatisticNames = new List<string> { statName }
-            };
-
-            PlayFabClientAPI.GetPlayerStatistics(
-                getStatsRequest,
-                statsResult =>
+                // Check PlayFab's authoritative Best Time first (do not rely solely on local save)
+                var getStatsRequest = new GetPlayerStatisticsRequest
                 {
-                    StatisticValue existingStat = statsResult?.Statistics?.Find(s => s.StatisticName == statName);
-                    if (existingStat != null && existingStat.Value >= statValue)
+                    StatisticNames = new List<string> { statName }
+                };
+
+                PlayFabClientAPI.GetPlayerStatistics(
+                    getStatsRequest,
+                    statsResult =>
                     {
-                        float playFabBestTime = LeaderboardUtils.StatisticToTime(existingStat.Value);
-                        Debug.Log(
-                            $"[LeaderboardManager] Level={levelId}, Stat={statName}, PassedSeconds={completionTime:F3}s, Score={statValue}. " +
-                            $"Skipped UpdatePlayerStatistics because PlayFab already has better/equal score={existingStat.Value} ({playFabBestTime:F3}s).");
-
-                        onComplete?.Invoke(new LeaderboardSubmitResult
+                        StatisticValue existingStat = statsResult?.Statistics?.Find(s => s.StatisticName == statName);
+                        if (existingStat != null && existingStat.Value >= statValue)
                         {
-                            Success = true,
-                            IsNewBest = false,
-                            NewTime = completionTime,
-                            PreviousBestTime = playFabBestTime > 0f ? playFabBestTime : previousBestTime,
-                            ErrorMessage = null
+                            float playFabBestTime = LeaderboardUtils.StatisticToTime(existingStat.Value);
+                            Debug.Log(
+                                $"[LeaderboardManager] Level={levelId}, Stat={statName}, PassedSeconds={completionTime:F3}s, Score={statValue}. " +
+                                $"Skipped UpdatePlayerStatistics because PlayFab already has better/equal score={existingStat.Value} ({playFabBestTime:F3}s).");
+
+                            done();
+                            onComplete?.Invoke(new LeaderboardSubmitResult
+                            {
+                                Success = true,
+                                IsNewBest = false,
+                                NewTime = completionTime,
+                                PreviousBestTime = playFabBestTime > 0f ? playFabBestTime : previousBestTime,
+                                ErrorMessage = null
+                            });
+                            return;
+                        }
+
+                        float priorPlayFabBest = existingStat != null
+                            ? LeaderboardUtils.StatisticToTime(existingStat.Value)
+                            : previousBestTime;
+
+                        ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, priorPlayFabBest, result =>
+                        {
+                            done();
+                            onComplete?.Invoke(result);
                         });
-                        return;
+                    },
+                    statsError =>
+                    {
+                        Debug.LogWarning(
+                            $"[LeaderboardManager] GetPlayerStatistics check failed for {statName} " +
+                            $"(Code={statsError.Error}, Message={statsError.ErrorMessage}). Falling back to local isNewBest={isNewBest}.");
+
+                        if (!isNewBest)
+                        {
+                            done();
+                            onComplete?.Invoke(new LeaderboardSubmitResult
+                            {
+                                Success = true,
+                                IsNewBest = false,
+                                NewTime = completionTime,
+                                PreviousBestTime = previousBestTime,
+                                ErrorMessage = null
+                            });
+                            return;
+                        }
+
+                        ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, previousBestTime, result =>
+                        {
+                            done();
+                            onComplete?.Invoke(result);
+                        });
                     }
+                );
+            });
+        }
 
-                    float priorPlayFabBest = existingStat != null
-                        ? LeaderboardUtils.StatisticToTime(existingStat.Value)
-                        : previousBestTime;
+        /// <summary>
+        /// Submits multiple level completion times sequentially in batches to avoid PlayFab ConcurrentEditError.
+        /// </summary>
+        public void SubmitLevelScoresBatch(
+            IReadOnlyList<(int levelId, float completionTime)> entries,
+            Action<bool, int, string> onComplete = null)
+        {
+            if (entries == null || entries.Count == 0)
+            {
+                onComplete?.Invoke(true, 0, null);
+                return;
+            }
 
-                    ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, priorPlayFabBest, onComplete);
+            if (!IsAuthenticated)
+            {
+                Debug.LogWarning("[LeaderboardManager] Skip batch upload: player is not authenticated with PlayFab.");
+                onComplete?.Invoke(false, 0, "Bạn cần đăng nhập PlayFab để lưu thành tích bảng xếp hạng.");
+                return;
+            }
+
+            var validUpdates = new Dictionary<string, (int levelId, float completionTime, int statValue)>();
+            foreach (var (levelId, completionTime) in entries)
+            {
+                if (levelId < 0 ||
+                    completionTime <= 0f ||
+                    float.IsNaN(completionTime) ||
+                    float.IsInfinity(completionTime) ||
+                    completionTime > LeaderboardUtils.MAX_TIME_SECONDS)
+                    continue;
+
+                string statName = LeaderboardUtils.GetLeaderboardName(levelId);
+                int statValue = LeaderboardUtils.TimeToStatistic(completionTime);
+                if (!validUpdates.TryGetValue(statName, out var existing) || statValue > existing.statValue)
+                    validUpdates[statName] = (levelId, completionTime, statValue);
+            }
+
+            if (validUpdates.Count == 0)
+            {
+                onComplete?.Invoke(true, 0, null);
+                return;
+            }
+
+            EnsureDisplayNameSynced();
+
+            EnqueueStatWrite(done =>
+            {
+                var statNames = new List<string>(validUpdates.Keys);
+                PlayFabClientAPI.GetPlayerStatistics(
+                    new GetPlayerStatisticsRequest { StatisticNames = statNames },
+                    statsResult =>
+                    {
+                        var existingMap = new Dictionary<string, int>();
+                        if (statsResult?.Statistics != null)
+                        {
+                            foreach (StatisticValue stat in statsResult.Statistics)
+                            {
+                                if (stat != null && !string.IsNullOrEmpty(stat.StatisticName))
+                                    existingMap[stat.StatisticName] = stat.Value;
+                            }
+                        }
+
+                        var pendingUpdates = new List<StatisticUpdate>();
+                        foreach (var kvp in validUpdates)
+                        {
+                            if (existingMap.TryGetValue(kvp.Key, out int existingVal) && existingVal >= kvp.Value.statValue)
+                                continue;
+
+                            pendingUpdates.Add(new StatisticUpdate
+                            {
+                                StatisticName = kvp.Key,
+                                Value = kvp.Value.statValue
+                            });
+                        }
+
+                        if (pendingUpdates.Count == 0)
+                        {
+                            Debug.Log("[LeaderboardManager] Batch sync skipped: PlayFab already has equal or better records for all levels.");
+                            done();
+                            onComplete?.Invoke(true, 0, null);
+                            return;
+                        }
+
+                        ExecuteBatchUpdateChunks(pendingUpdates, 0, 0, done, onComplete);
+                    },
+                    statsError =>
+                    {
+                        Debug.LogWarning(
+                            $"[LeaderboardManager] Batch GetPlayerStatistics failed (Code={statsError.Error}, Message={statsError.ErrorMessage}). Proceeding with full batch update.");
+
+                        var pendingUpdates = new List<StatisticUpdate>(validUpdates.Count);
+                        foreach (var kvp in validUpdates)
+                        {
+                            pendingUpdates.Add(new StatisticUpdate
+                            {
+                                StatisticName = kvp.Key,
+                                Value = kvp.Value.statValue
+                            });
+                        }
+
+                        ExecuteBatchUpdateChunks(pendingUpdates, 0, 0, done, onComplete);
+                    });
+            });
+        }
+
+        private void ExecuteBatchUpdateChunks(
+            List<StatisticUpdate> updates,
+            int offset,
+            int uploadedSoFar,
+            Action releaseQueueLock,
+            Action<bool, int, string> onComplete)
+        {
+            if (offset >= updates.Count)
+            {
+                releaseQueueLock();
+                onComplete?.Invoke(true, uploadedSoFar, null);
+                return;
+            }
+
+            int chunkSize = Mathf.Min(MaxStatsPerBatch, updates.Count - offset);
+            var chunk = updates.GetRange(offset, chunkSize);
+
+            Debug.Log($"[LeaderboardManager] Calling batch UpdatePlayerStatistics for {chunkSize} level(s) (offset={offset}/{updates.Count}).");
+
+            PlayFabClientAPI.UpdatePlayerStatistics(
+                new UpdatePlayerStatisticsRequest { Statistics = chunk },
+                result =>
+                {
+                    int newTotal = uploadedSoFar + chunkSize;
+                    Debug.Log($"[LeaderboardManager] Batch upload chunk SUCCESS ({newTotal}/{updates.Count}).");
+                    ExecuteBatchUpdateChunks(updates, offset + chunkSize, newTotal, releaseQueueLock, onComplete);
                 },
-                statsError =>
+                error =>
                 {
-                    Debug.LogWarning(
-                        $"[LeaderboardManager] GetPlayerStatistics check failed for {statName} " +
-                        $"(Code={statsError.Error}, Message={statsError.ErrorMessage}). Falling back to local isNewBest={isNewBest}.");
+                    Debug.LogError(
+                        $"[LeaderboardManager] Batch upload FAILED at offset {offset}: " +
+                        $"ErrorCode={error.Error}, Message={error.ErrorMessage}");
+                    releaseQueueLock();
+                    onComplete?.Invoke(false, uploadedSoFar, ParsePlayFabError(error));
+                });
+        }
 
-                    if (!isNewBest)
-                    {
-                        onComplete?.Invoke(new LeaderboardSubmitResult
-                        {
-                            Success = true,
-                            IsNewBest = false,
-                            NewTime = completionTime,
-                            PreviousBestTime = previousBestTime,
-                            ErrorMessage = null
-                        });
-                        return;
-                    }
+        private void EnqueueStatWrite(Action<Action> work)
+        {
+            statWriteQueue.Enqueue(work);
+            TryPumpStatWriteQueue();
+        }
 
-                    ExecuteUpdatePlayerStatistics(levelId, statName, completionTime, statValue, previousBestTime, onComplete);
-                }
-            );
+        private void TryPumpStatWriteQueue()
+        {
+            if (isStatWriteInFlight || statWriteQueue.Count == 0)
+                return;
+
+            isStatWriteInFlight = true;
+            Action<Action> next = statWriteQueue.Dequeue();
+            bool released = false;
+
+            void Release()
+            {
+                if (released) return;
+                released = true;
+                isStatWriteInFlight = false;
+                TryPumpStatWriteQueue();
+            }
+
+            try
+            {
+                next(Release);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[LeaderboardManager] Stat write queue error: {ex.Message}");
+                Release();
+            }
         }
 
         private void ExecuteUpdatePlayerStatistics(
@@ -364,13 +556,14 @@ namespace HarvestGrid.Leaderboard
         /// </summary>
         public void EnsureDisplayNameSynced()
         {
-            if (isDisplayNameSynced || !IsAuthenticated)
+            if (isDisplayNameSynced || isDisplayNameSyncing || !IsAuthenticated)
                 return;
 
             string nameToSet = AuthSession.Username;
             if (string.IsNullOrWhiteSpace(nameToSet))
                 return;
 
+            isDisplayNameSyncing = true;
             PlayFabClientAPI.UpdateUserTitleDisplayName(
                 new UpdateUserTitleDisplayNameRequest
                 {
@@ -378,12 +571,14 @@ namespace HarvestGrid.Leaderboard
                 },
                 result =>
                 {
+                    isDisplayNameSyncing = false;
                     isDisplayNameSynced = true;
                     Debug.Log($"[LeaderboardManager] PlayFab DisplayName synchronized: {result.DisplayName}");
                 },
                 error =>
                 {
                     // Name might already be set or duplicate constraint; non-fatal
+                    isDisplayNameSyncing = false;
                     isDisplayNameSynced = true;
                     Debug.LogWarning($"[LeaderboardManager] DisplayName sync notice: {error.ErrorMessage}");
                 }

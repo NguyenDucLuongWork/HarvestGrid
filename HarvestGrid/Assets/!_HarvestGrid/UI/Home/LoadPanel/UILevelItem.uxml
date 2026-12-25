@@ -3,7 +3,7 @@
         <!-- Header: Level ID, Status Badge -->
         <ui:VisualElement class="lv-h">
             <ui:Label name="lbl-num" text="1" class="num" />
-            <ui:Label name="lbl-badge" text="✔ Completed" class="badge done" />
+            <ui:Label name="lbl-badge" text="Completed" class="badge done icon icon-text icon--check" />
         </ui:VisualElement>
 
         <ui:Label name="lbl-reward" text="Coin reward: +10 coins" class="lv-reward" />
@@ -15,9 +15,9 @@
 
         <!-- Meta: Time, Rank Button, Play Button -->
         <ui:VisualElement class="meta">
-            <ui:Label name="lbl-time" text="⏱ Time: --:--" class="time" />
-            <ui:Button name="btn-rank" text="🏆 Rank" class="btn alt" />
-            <ui:Button name="btn-go" text="Play" class="btn" />
+            <ui:Label name="lbl-time" text="Time: --:--" class="time icon icon-text icon--clock" />
+            <ui:Button name="btn-rank" text="Rank" class="btn alt icon icon-text icon--trophy" />
+            <ui:Button name="btn-go" text="" class="btn" />
         </ui:VisualElement>
 
         <!-- Rank Leaderboard -->

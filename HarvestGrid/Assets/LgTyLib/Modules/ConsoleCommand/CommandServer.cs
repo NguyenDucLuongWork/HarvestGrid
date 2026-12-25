@@ -22,7 +22,8 @@ namespace LgTyLib.Modules.ConsoleCommand
     /// </summary>
     public class CommandServer : MonoBehaviour
     {
-        public int port = 8765;
+        [Min(1)] public int port = 8765;
+        [Min(0)] public int fallbackPortAttempts = 10;
         public bool writeProjectFiles = true; // Editor only: write ucmd launchers + .mcp.json into the project root
 
         HttpListener _http;
@@ -32,12 +33,48 @@ namespace LgTyLib.Modules.ConsoleCommand
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Application.runInBackground = true;
-            _http = new HttpListener();
-            _http.Prefixes.Add($"http://127.0.0.1:{port}/"); // localhost only
-            try { _http.Start(); }
-            catch (Exception e) { Debug.LogError($"[CommandServer] cannot listen on port {port}: {e.Message}"); enabled = false; return; }
-            Task.Run(Loop);
-            Debug.Log($"[CommandServer] listening on http://127.0.0.1:{port}/");
+            int requestedPort = Mathf.Clamp(port, 1, 65535);
+            int lastPort = Mathf.Min(65535, requestedPort + Mathf.Max(0, fallbackPortAttempts));
+            Exception lastError = null;
+
+            for (int candidatePort = requestedPort; candidatePort <= lastPort; candidatePort++)
+            {
+                var listener = new HttpListener();
+                listener.Prefixes.Add($"http://127.0.0.1:{candidatePort}/"); // localhost only
+                try
+                {
+                    listener.Start();
+                    _http = listener;
+                    port = candidatePort;
+                    break;
+                }
+                catch (Exception e)
+                {
+                    lastError = e;
+                    try { listener.Close(); } catch { }
+
+                    if (!IsAddressInUse(e))
+                    {
+                        Debug.LogError($"[CommandServer] cannot listen on port {candidatePort}: {e.Message}");
+                        enabled = false;
+                        return;
+                    }
+                }
+            }
+
+            if (_http == null)
+            {
+                Debug.LogError($"[CommandServer] cannot listen on ports {requestedPort}-{lastPort}: {lastError?.Message}");
+                enabled = false;
+                return;
+            }
+
+            var activeListener = _http;
+            Task.Run(() => Loop(activeListener));
+            if (port != requestedPort)
+                Debug.LogWarning($"[CommandServer] port {requestedPort} is already in use; listening on fallback port {port} instead.");
+            else
+                Debug.Log($"[CommandServer] listening on http://127.0.0.1:{port}/");
 #if UNITY_EDITOR
             if (writeProjectFiles) WriteProjectFiles();
 #endif
@@ -46,11 +83,18 @@ namespace LgTyLib.Modules.ConsoleCommand
 #endif
         }
 
+        static bool IsAddressInUse(Exception exception)
+        {
+            return exception is HttpListenerException listenerException &&
+                (listenerException.ErrorCode == 183 || listenerException.ErrorCode == 10048);
+        }
+
         void OnDisable()
         {
-            try { _http?.Stop(); } catch { }
-            try { _http?.Close(); } catch { }
+            HttpListener listener = _http;
             _http = null;
+            try { listener?.Stop(); } catch { }
+            try { listener?.Close(); } catch { }
             while (_q.TryDequeue(out _)) { }
         }
         void Update() { while (_q.TryDequeue(out var a)) a(); }
@@ -78,12 +122,12 @@ namespace LgTyLib.Modules.ConsoleCommand
         }
 #endif
 
-        async Task Loop()
+        async Task Loop(HttpListener listener)
         {
-            while (_http.IsListening)
+            while (listener.IsListening)
             {
-                try { _ = Handle(await _http.GetContextAsync()); }
-                catch { if (!_http.IsListening) break; } // stop only when closed on purpose (OnDisable)
+                try { _ = Handle(await listener.GetContextAsync()); }
+                catch { if (!listener.IsListening) break; } // stop only when closed on purpose (OnDisable)
             }
         }
 

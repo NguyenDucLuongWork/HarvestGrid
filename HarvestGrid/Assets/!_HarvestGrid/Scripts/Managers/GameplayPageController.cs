@@ -55,6 +55,9 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
 
     public void SetupGameplay()
     {
+        if (InventoryManager.HasInstance)
+            InventoryManager.Instance.ClearTemporaryItems();
+
         ResetSharedScenePanels();
         isGameOver = false;
 
@@ -85,21 +88,15 @@ public partial class GameplayPageController : BaseSingleton<GameplayPageControll
 
         StartCoroutine(LoadNextFrame());
 
-        if (AudioManager.HasInstance && AudioManager.Instance.audioLibSO != null && AudioManager.Instance.audioSettingsDataSO != null)
-        {
-            AudioManager.Instance.PlaySoundFXClip(
-                AudioManager.Instance.audioLibSO.bgm1,
-                Vector3.zero,
-                AudioManager.Instance.audioSettingsDataSO.audioSettingsData.musicAudioScale,
-                true
-            );
-        }
+        if (AudioManager.HasInstance && AudioManager.Instance.audioLibSO != null)
+            AudioManager.Instance.PlayMusic(AudioManager.Instance.audioLibSO.bgm1);
     }
 
     private void ResetSharedScenePanels()
     {
         UIItemInfoOverlay.ResetForNewLevel();
         UILevelInfoPanel.ResetForNewLevel();
+        UIInventoryPanel.ResetForNewLevel();
 
         // These scene objects belong to the older UGUI flow. Keep them hidden
         // when Home and Gameplay reuse the same loaded scene.

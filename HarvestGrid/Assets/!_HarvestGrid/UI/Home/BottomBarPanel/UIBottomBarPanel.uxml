@@ -1,24 +1,25 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Icons/Icons.uss"/>
     <Style src="project://database/Assets/!_HarvestGrid/UI/UIGenerating/BottomBarPanel/UIBottomBarPanel.uss?fileID=7433441132597879392&amp;guid=7f801a2b3c4d5e6f708192a3b4c5d6e7&amp;type=3#UIBottomBarPanel"/>
     <ui:VisualElement name="root" class="nav-bar">
         <ui:Button name="btn-bag" class="nav-btn">
-            <ui:Label text="🎒" class="nav-icon"/>
+            <ui:VisualElement class="nav-icon icon icon--bag" picking-mode="Ignore" />
             <ui:Label text="Bag" class="nav-text"/>
         </ui:Button>
         <ui:Button name="btn-load" class="nav-btn">
-            <ui:Label text="📅" class="nav-icon"/>
+            <ui:VisualElement class="nav-icon icon icon--clipboard" picking-mode="Ignore" />
             <ui:Label text="Levels" class="nav-text"/>
         </ui:Button>
         <ui:Button name="btn-home" class="nav-btn on">
-            <ui:Label text="🏠" class="nav-icon"/>
+            <ui:VisualElement class="nav-icon icon icon--home" picking-mode="Ignore" />
             <ui:Label text="Home" class="nav-text"/>
         </ui:Button>
         <ui:Button name="btn-chat" class="nav-btn">
-            <ui:Label text="💬" class="nav-icon"/>
+            <ui:VisualElement class="nav-icon icon icon--chat" picking-mode="Ignore" />
             <ui:Label text="Meow" class="nav-text"/>
         </ui:Button>
         <ui:Button name="btn-setting" class="nav-btn">
-            <ui:Label text="⚙" class="nav-icon"/>
+            <ui:VisualElement class="nav-icon icon icon--gear" picking-mode="Ignore" />
             <ui:Label text="Setting" class="nav-text"/>
         </ui:Button>
     </ui:VisualElement>

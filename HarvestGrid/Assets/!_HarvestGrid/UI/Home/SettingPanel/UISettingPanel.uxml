@@ -1,14 +1,15 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../../Icons/Icons.uss" />
     <ui:Style src="UISettingPanel.uss" />
     <ui:VisualElement name="root" class="panel">
         <ui:VisualElement class="ph">
-            <ui:Label text="⚙ Setting" class="ph-title" />
+            <ui:Label text="Setting" class="ph-title icon icon-text icon--gear" />
         </ui:VisualElement>
         <ui:ScrollView name="settings-scroll" class="pb" vertical-scroller-visibility="Auto">
             <ui:VisualElement class="settings-content">
             <!-- generated:begin -->
             <ui:VisualElement class="row">
-                <ui:Label text="👆 Độ nhạy" class="row-label" />
+                <ui:Label text="Sensitivity" class="row-label icon icon-text icon--touch" />
                 <ui:Slider name="in-sens" low-value="0" high-value="1">
                     <Bindings>
                         <ui:DataBinding property="value" data-source-path="sens" binding-mode="TwoWay" />
@@ -17,7 +18,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="sep" />
             <ui:VisualElement class="row">
-                <ui:Label text="🔊 Master" class="row-label" />
+                <ui:Label text="Master" class="row-label icon icon-text icon--speaker" />
                 <ui:Slider name="in-masterAudioScale" low-value="0" high-value="1">
                     <Bindings>
                         <ui:DataBinding property="value" data-source-path="masterAudioScale" binding-mode="TwoWay" />
@@ -25,7 +26,7 @@
                 </ui:Slider>
             </ui:VisualElement>
             <ui:VisualElement class="row">
-                <ui:Label text="🎵 Music" class="row-label" />
+                <ui:Label text="Music" class="row-label icon icon-text icon--music" />
                 <ui:Slider name="in-musicAudioScale" low-value="0" high-value="1">
                     <Bindings>
                         <ui:DataBinding property="value" data-source-path="musicAudioScale" binding-mode="TwoWay" />
@@ -33,16 +34,31 @@
                 </ui:Slider>
             </ui:VisualElement>
             <ui:VisualElement class="row">
-                <ui:Label text="🔔 SFX" class="row-label" />
+                <ui:Label text="SFX" class="row-label icon icon-text icon--bell" />
                 <ui:Slider name="in-sfxAudioScale" low-value="0" high-value="1">
                     <Bindings>
                         <ui:DataBinding property="value" data-source-path="sfxAudioScale" binding-mode="TwoWay" />
                     </Bindings>
                 </ui:Slider>
             </ui:VisualElement>
-            <ui:Button name="btn-reset" text="Đặt lại mặc định" class="btn alt" />
-            <ui:Button name="btn-ReplayTutorial" text="Xem lại hướng dẫn" class="btn replay" />
+            <ui:Button name="btn-reset" text="Reset to Defaults" class="btn alt" />
+            <ui:Button name="btn-ReplayTutorial" text="Replay Tutorial" class="btn replay" />
             <!-- generated:end -->
+            <ui:VisualElement class="sep credits-sep" />
+            <ui:VisualElement name="credits-section" class="credits-card">
+                <ui:Label text="HARVESTGRID" class="credits-title" />
+
+                <ui:Label text="CREATED BY" class="credits-heading" />
+                <ui:Label text="Nguyen Duc Luong" class="credits-text" />
+                <ui:Label text="Nguyen Trung Quyen" class="credits-text" />
+
+                <ui:Label text="SPECIAL THANKS" class="credits-heading" />
+                <ui:Label text="Tran Thi Anh Thi" class="credits-text" />
+                <ui:Label text="and everyone who playtested &amp; supported the project." class="credits-note" />
+
+                <ui:Label text="POWERED BY" class="credits-heading" />
+                <ui:Label text="Unity" class="credits-text credits-engine" />
+            </ui:VisualElement>
             </ui:VisualElement>
         </ui:ScrollView>
     </ui:VisualElement>

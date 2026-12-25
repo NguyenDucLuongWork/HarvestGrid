@@ -73,6 +73,7 @@ public class GameManager : BaseSingleton<GameManager>
             SceneManager.GetActiveScene().name == gameplaySceneName)
         {
             pendingLaunchGameplay = false;
+            ClearLevelSessionState();
             SceneManager.LoadScene(homeSceneName);
             return;
         }
@@ -144,8 +145,26 @@ public class GameManager : BaseSingleton<GameManager>
         {
             case GamePage.Gameplay:
                 GameplayPageController.Instance.ToggleGameplay(false);
+                ClearLevelSessionState();
                 break;
         }
+    }
+
+    private void ClearLevelSessionState()
+    {
+        if (InventoryManager.HasInstance)
+            InventoryManager.Instance.ClearLevelInventory();
+
+        if (ItemManager.HasInstance)
+            ItemManager.Instance.ClearLevelEffects();
+
+        if (FarmMono.HasInstance)
+            FarmMono.Instance.ClearLevelData();
+
+        // Some Home buttons save before requesting the page change. Save again
+        // after cleanup so the cleared effect list is not restored on continue.
+        if (DataPersistenceManager.HasInstance)
+            DataPersistenceManager.Instance.SaveGame(saveSlotId);
     }
 
     private void OnEnterPage(GamePage page)

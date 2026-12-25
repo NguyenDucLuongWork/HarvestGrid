@@ -6,7 +6,8 @@ public enum LevelStatus
 {
     Locked,
     InProgress,
-    Completed
+    Completed,
+    Available
 }
 
 [Serializable]
@@ -28,7 +29,6 @@ public class LevelItemData
     public int levelId = 1;
     public string levelName = "Vườn rau đầu tiên";
     public LevelStatus status = LevelStatus.Completed;
-    public bool hasSavedProgress = false;
     public string completionTime = "02:14";
     public List<LevelRequirementData> requirements = new();
     public LevelSO levelSO;
@@ -52,7 +52,7 @@ public class LoadViewSO : ScriptableObject
         InitializeDefaultLevels();
     }
 
-    public void SetLevelsData(LevelSO[] levels, IReadOnlyList<PlayTime> finishedLevels, int? savedLevelId = null)
+    public void SetLevelsData(LevelSO[] levels, IReadOnlyList<PlayTime> finishedLevels)
     {
         loadView.levels ??= new List<LevelItemData>();
         loadView.levels.Clear();
@@ -81,16 +81,13 @@ public class LoadViewSO : ScriptableObject
             level.EnsureInitialized();
 
             bool finished = IsFinished(finishedLevels, i);
-            bool hasSave = savedLevelId.HasValue && savedLevelId.Value == level.levelID;
             PlayTime best = finished ? finishedLevels[i] : null;
 
             LevelStatus status;
-            if (hasSave)
-                status = LevelStatus.InProgress;
-            else if (finished)
+            if (finished)
                 status = LevelStatus.Completed;
             else if (nextPlayable < 0 || i == nextPlayable)
-                status = LevelStatus.InProgress;
+                status = LevelStatus.Available;
             else
                 status = LevelStatus.Locked;
 
@@ -100,7 +97,6 @@ public class LoadViewSO : ScriptableObject
                 levelId = level.levelID,
                 levelName = ResolveLevelName(level),
                 status = status,
-                hasSavedProgress = hasSave,
                 completionTime = FormatPlayTime(best),
                 requirements = BuildRequirements(level, finished),
                 levelSO = level

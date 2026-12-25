@@ -43,7 +43,66 @@
 .chat-header-copy {
     flex-direction: column;
     flex-grow: 1;
+    min-width: 0;
     margin-left: 20px;
+    margin-right: 12px;
+}
+
+.chat-header-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.toggle-quick-mode {
+    height: 54px;
+    margin: 0 10px 0 0;
+    padding: 0 14px;
+    border-radius: 16px;
+    border-width: 3px;
+    border-color: #7a4a24;
+    background-color: #fff3d1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-quick-mode:checked {
+    background-color: #dff0c9;
+    border-color: #4d8a20;
+}
+
+.toggle-quick-mode .unity-toggle__input {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.toggle-quick-mode .unity-toggle__checkmark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border-width: 3px;
+    border-color: #7a4a24;
+    background-color: #fffdf7;
+    margin-right: 8px;
+}
+
+.toggle-quick-mode:checked .unity-toggle__checkmark {
+    border-color: #4d8a20;
+    background-color: #7bc043;
+}
+
+.toggle-quick-mode .unity-toggle__text {
+    color: #7a4a24;
+    font-size: 24px;
+    -unity-font-style: bold;
+    margin: 0;
+}
+
+.toggle-quick-mode:checked .unity-toggle__text {
+    color: #3a6e14;
 }
 
 .btn-chat-clear {
@@ -253,4 +312,15 @@
 
 .btn:active {
     translate: 0 3px;
+}
+
+.e.icon {
+    width: 72px;
+    height: 72px;
+}
+
+.btn.icon-text {
+    background-position-x: left 14px;
+    background-size: 34px 34px;
+    padding-left: 56px;
 }

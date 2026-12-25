@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.google.ads.mobile": "file:C:/Users/luong/Downloads/googleads-mobile-unity-main/googleads-mobile-unity-main/packages/com.google.ads.mobile",
     "com.unity.2d.animation": "16.0.0",
     "com.unity.2d.aseprite": "6.0.0",
     "com.unity.2d.psdimporter": "15.0.0",

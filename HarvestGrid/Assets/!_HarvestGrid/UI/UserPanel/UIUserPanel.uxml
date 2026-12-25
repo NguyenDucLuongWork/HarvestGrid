@@ -1,27 +1,23 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Icons/Icons.uss" />
     <ui:Style src="UIUserPanel.uss" />
     <ui:VisualElement name="root" class="panel">
         <ui:VisualElement class="ph">
-            <ui:Label text="🧑‍🌾 User Profile" class="ph-title" />
+            <ui:Label text="User Profile" class="ph-title icon icon-text icon--farmer" />
         </ui:VisualElement>
         <ui:ScrollView class="pb">
             <ui:VisualElement class="user-hero">
                 <ui:VisualElement class="avatar-disc">
-                    <ui:Label text="🧑‍🌾" class="avatar-emoji" />
+                    <ui:VisualElement class="avatar-emoji icon icon--farmer" picking-mode="Ignore" />
                 </ui:VisualElement>
+                <ui:Label name="val-username" text="Farmer Bo" class="user-name">
+                    <Bindings>
+                        <ui:DataBinding property="text" data-source-path="username" binding-mode="ToTarget" />
+                    </Bindings>
+                </ui:Label>
             </ui:VisualElement>
 
             <!-- generated:begin -->
-            <!-- Editable Farmer Name -->
-            <ui:VisualElement class="row">
-                <ui:Label text="Farmer Name" class="row-label" />
-                <ui:TextField name="in-username">
-                    <Bindings>
-                        <ui:DataBinding property="value" data-source-path="username" binding-mode="TwoWay" />
-                    </Bindings>
-                </ui:TextField>
-            </ui:VisualElement>
-
             <!-- Stats Overview Card -->
             <ui:VisualElement class="stats-card">
                 <ui:VisualElement class="stat-item">
@@ -33,7 +29,7 @@
                     </ui:Label>
                 </ui:VisualElement>
                 <ui:VisualElement class="stat-item">
-                    <ui:Label text="🪙 Coins" class="stat-title" />
+                    <ui:Label text="Coins" class="stat-title icon icon-text icon--coin" />
                     <ui:Label name="val-coin" text="1,250" class="stat-val">
                         <Bindings>
                             <ui:DataBinding property="text" data-source-path="coin" binding-mode="ToTarget" />
@@ -41,7 +37,7 @@
                     </ui:Label>
                 </ui:VisualElement>
                 <ui:VisualElement class="stat-item">
-                    <ui:Label text="⭐ Current Level" class="stat-title" />
+                    <ui:Label text="Current Level" class="stat-title icon icon-text icon--star" />
                     <ui:Label name="val-level" text="3" class="stat-val">
                         <Bindings>
                             <ui:DataBinding property="text" data-source-path="level" binding-mode="ToTarget" />
@@ -49,7 +45,7 @@
                     </ui:Label>
                 </ui:VisualElement>
                 <ui:VisualElement class="stat-item">
-                    <ui:Label text="🏆 Completed Levels" class="stat-title" />
+                    <ui:Label text="Completed Levels" class="stat-title icon icon-text icon--trophy" />
                     <ui:Label name="val-completedLevels" text="2" class="stat-val">
                         <Bindings>
                             <ui:DataBinding property="text" data-source-path="completedLevels" binding-mode="ToTarget" />
@@ -62,8 +58,7 @@
 
             <!-- Action Buttons -->
             <ui:VisualElement class="btn-group">
-                <ui:Button name="btn-save" text="Lưu thông tin" class="btn" />
-                <ui:Button name="btn-logout" text="Đăng xuất" class="btn alt" />
+                <ui:Button name="btn-logout" text="Log Out" class="btn alt" />
             </ui:VisualElement>
             <!-- generated:end -->
         </ui:ScrollView>

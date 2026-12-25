@@ -22,7 +22,7 @@ MonoBehaviour:
   - id: Cucumber
     stars: 2
     amount: 5
-  - id: Wheat
+  - id: tomato
     stars: 2
     amount: 6
   itemPool:
@@ -30,8 +30,6 @@ MonoBehaviour:
     chance: 0.104166664
   - id: Seed_Tomtato
     chance: 0.104166664
-  - id: MegaBuff
-    chance: 0.125
   - id: WaterCan
     chance: 0.125
   - id: Fertilizer
@@ -55,19 +53,17 @@ MonoBehaviour:
     value: 5
   - key:
       id: 
-      cropID: Wheat
-      name: Wheat
-      icon: {fileID: -2982861900750775558, guid: 521116c90e5dc144db011dbdc15184cf, type: 3}
+      cropID: tomato
+      name: Tomato
+      icon: {fileID: -5108665259744769790, guid: ced757f79a41f97468f85c2985ea827f, type: 3}
       stars: 2
-      baseSellPrice: 2
+      baseSellPrice: 10
     value: 6
   itemAndChancePool:
   - key: {fileID: 11400000, guid: 5aa688cdd24302d4fb76628377f8eda1, type: 2}
     value: 0.104166664
-  - key: {fileID: 11400000, guid: 92021d2c3297f6c46aa0600984f03d89, type: 2}
+  - key: {fileID: 11400000, guid: 4b6dba8f06525de4b91bc9e2cb9bea9a, type: 2}
     value: 0.104166664
-  - key: {fileID: 11400000, guid: 80661f252054e704c88423b7b57c4c6c, type: 2}
-    value: 0.125
   - key: {fileID: 11400000, guid: b727cb27f2cabdd47a3e72e3ac8f32ef, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: 6726fad5be7eaf747908c800c2ca130b, type: 2}
@@ -77,6 +73,6 @@ MonoBehaviour:
   - key: {fileID: 11400000, guid: dc19f61abfd56104cac96fc8fa41d5a0, type: 2}
     value: 0.125
   - key: {fileID: 11400000, guid: 3b6831d8e06385b409a9fb85ab752cf9, type: 2}
-    value: 0
+    value: 0.08333333
   - key: {fileID: 11400000, guid: e7ae9fd4d0e1a3f44abace12cd02047e, type: 2}
     value: 0.08333333

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: SlotUpgradeViewSO
   m_EditorClassIdentifier: Assembly-CSharp::SlotUpgradeViewSO
   slotUpgrade:
-    title: "\U0001F331 Mua \xF4 \u0111\u1EA5t"
+    title: "\U0001F331 Buy Plot"
     slotIndex: 21
     slotLevel: 18
     price: 200
     playerMoney: 265
-    warning: "Kh\xF4ng \u0111\u1EE7 xu!"
+    warning: "Not enough coins!"

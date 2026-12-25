@@ -1,8 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../../Icons/Icons.uss" />
     <ui:Style src="UILoadPanel.uss" />
     <ui:VisualElement name="root" class="panel">
         <ui:VisualElement class="ph">
-            <ui:Label text="📅 Levels" class="ph-title" />
+            <ui:Label text="Levels" class="ph-title icon icon-text icon--calendar" />
         </ui:VisualElement>
         <ui:ScrollView name="levels-scroll" horizontal-scroller-visibility="Hidden" class="pb">
             <!-- generated:begin -->

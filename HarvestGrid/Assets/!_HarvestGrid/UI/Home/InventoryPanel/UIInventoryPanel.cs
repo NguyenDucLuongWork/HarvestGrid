@@ -16,6 +16,7 @@ public class UIInventoryPanel : BindedPanel
     [SerializeField] private float shopCellMargin = 0.5f;
 
     private const float DragThreshold = 8f;
+    private const int RerollCost = 5;
 
     protected override object DataSource => so;
 
@@ -57,6 +58,7 @@ public class UIInventoryPanel : BindedPanel
     private bool hasHoveredPivot;
     private Vector2Int hoveredPivot;
     private bool isInternalMutation;
+    private static UIInventoryPanel activePanel;
     private readonly List<(ProgressTimer timer, VisualElement fill)> itemBarProgress = new();
 
     private float CellStep => storingCellSize + storingCellMargin * 2f;
@@ -103,6 +105,8 @@ public class UIInventoryPanel : BindedPanel
         root.RegisterCallback<PointerUpEvent>(OnPointerUp);
         root.RegisterCallback<KeyDownEvent>(OnKeyDown);
 
+        activePanel = this;
+
         if (InventoryManager.HasInstance)
         {
             isInternalMutation = true;
@@ -126,10 +130,53 @@ public class UIInventoryPanel : BindedPanel
 
     protected override void OnDestroy()
     {
+        if (activePanel == this)
+            activePanel = null;
+
         if (so != null)
             so.OnSynced -= HandleSOSynced;
 
         base.OnDestroy();
+    }
+
+    public static void ResetForNewLevel()
+    {
+        UIInventoryPanel panel = activePanel;
+        if (panel == null)
+            panel = FindAnyObjectByType<UIInventoryPanel>(FindObjectsInactive.Include);
+        panel?.ResetLevelUIState();
+    }
+
+    private void ResetLevelUIState()
+    {
+        selectedPlacedItem = null;
+        pendingDragItem = null;
+        pendingFromPlaced = false;
+        pendingShopIndex = -1;
+        dragLayer?.Clear();
+        previewLayer?.Clear();
+        dragGhost = null;
+        draggedItem = null;
+        draggedFromPlaced = false;
+        draggedShopIndex = -1;
+        activePointerId = -1;
+        hasHoveredPivot = false;
+
+        rerollConfirmOverlay?.AddToClassList("hidden");
+        inventoryStack?.AddToClassList("inventory-stack--closed");
+        SetStatus(string.Empty);
+
+        if (so?.Data?.BagItems != null && so.Data.BagItems.Count > 0)
+        {
+            foreach (InventoryItemData bagItem in so.Data.BagItems)
+                bagItem?.Item?.OnDestroy();
+            so.Data.BagItems.Clear();
+            isInternalMutation = true;
+            so.Sync();
+            isInternalMutation = false;
+        }
+
+        UpdateBagCount();
     }
 
     private void HandleSOSynced()
@@ -205,10 +252,10 @@ public class UIInventoryPanel : BindedPanel
                 imgIcon.sprite = entry.Icon;
                 imgIcon.scaleMode = ScaleMode.ScaleToFit;
             }
-            if (lblStars != null) lblStars.text = $"★{entry.Stars}";
+            if (lblStars != null) lblStars.text = entry.Stars.ToString();
             if (lblAmount != null)
                 lblAmount.text = entry.RequiredAmount > 0 ? $"{entry.Amount}/{entry.RequiredAmount}" : entry.Amount.ToString();
-            if (lblPrice != null) lblPrice.text = $"🪙{entry.SellPrice}";
+            if (lblPrice != null) lblPrice.text = entry.SellPrice.ToString();
 
             var captured = entry;
             if (btn != null)
@@ -485,28 +532,52 @@ public class UIInventoryPanel : BindedPanel
     [UIAction("Reroll")]
     public void OnRerollClicked()
     {
+        if (!ShopManager.HasInstance)
+        {
+            SetStatus("Shop is unavailable.");
+            return;
+        }
+
         if (so?.Data?.BagItems != null && so.Data.BagItems.Count > 0)
         {
             int halfRefund = CalculateHolderHalfPrice();
             if (lblRerollMsg != null)
-                lblRerollMsg.text = $"Sell {so.Data.BagItems.Count} item(s) in holder for half price (+🪙 {halfRefund}) to reroll?";
+                lblRerollMsg.text = $"Sell {so.Data.BagItems.Count} item(s) in holder for half price (+{halfRefund} coins) and spend {RerollCost} coins to reroll?";
 
             rerollConfirmOverlay?.RemoveFromClassList("hidden");
             return;
         }
 
-        if (ShopManager.HasInstance)
+        if (!TrySpendMoney(RerollCost))
         {
-            ShopManager.Instance.RerollShop();
-            NotifyTutorialRerollCompleted();
+            SetStatus($"Not enough coins! Reroll costs {RerollCost}.");
+            return;
         }
+
+        ShopManager.Instance.RerollShop();
+        NotifyTutorialRerollCompleted();
     }
 
     [UIAction("ConfirmSellReroll")]
     public void OnConfirmSellRerollClicked()
     {
         int halfRefund = CalculateHolderHalfPrice();
+
+        int currentMoney = InventoryManager.HasInstance && InventoryManager.Instance.Inventory != null
+            ? InventoryManager.Instance.Inventory.Money
+            : so?.Data?.Money ?? 0;
+        if (currentMoney + halfRefund < RerollCost)
+        {
+            SetStatus($"Not enough coins! Reroll costs {RerollCost}.");
+            return;
+        }
+
         AddMoney(halfRefund);
+        if (!TrySpendMoney(RerollCost))
+        {
+            SetStatus($"Not enough coins! Reroll costs {RerollCost}.");
+            return;
+        }
 
         so?.Data?.BagItems?.Clear();
         rerollConfirmOverlay?.AddToClassList("hidden");
@@ -521,11 +592,8 @@ public class UIInventoryPanel : BindedPanel
         Refresh();
         UpdateBagCount();
 
-        if (ShopManager.HasInstance)
-        {
-            ShopManager.Instance.RerollShop();
-            NotifyTutorialRerollCompleted();
-        }
+        ShopManager.Instance.RerollShop();
+        NotifyTutorialRerollCompleted();
     }
 
     [UIAction("CancelSellReroll")]
@@ -578,7 +646,7 @@ public class UIInventoryPanel : BindedPanel
             return;
 
         storingSpaceHost.Clear();
-
+        
         VisualElement spaceRoot = so.storingSpaceTemplate.Instantiate();
         storingGrid = spaceRoot.Q<VisualElement>("storing-grid");
         previewLayer = spaceRoot.Q<VisualElement>("preview-layer");
@@ -767,6 +835,19 @@ public class UIInventoryPanel : BindedPanel
             imgIcon.scaleMode = ScaleMode.ScaleToFit;
             imgIcon.pickingMode = PickingMode.Ignore;
             imgIcon.style.display = sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
+
+            // The footprint dimensions are already swapped for 90/270-degree
+            // rotations. Size the icon in its unrotated orientation before
+            // applying the visual rotation, then center it in the rotated box.
+            bool swapsDimensions = Mathf.Abs(item.Rotated) % 2 == 1;
+            float iconWidth = (swapsDimensions ? totalH : totalW) - 4f;
+            float iconHeight = (swapsDimensions ? totalW : totalH) - 4f;
+            imgIcon.style.left = (totalW - iconWidth) * 0.5f;
+            imgIcon.style.top = (totalH - iconHeight) * 0.5f;
+            imgIcon.style.right = StyleKeyword.Auto;
+            imgIcon.style.bottom = StyleKeyword.Auto;
+            imgIcon.style.width = iconWidth;
+            imgIcon.style.height = iconHeight;
             imgIcon.style.rotate = new Rotate(new Angle(item.Rotated * 90f, AngleUnit.Degree));
             imgIcon.BringToFront();
         }

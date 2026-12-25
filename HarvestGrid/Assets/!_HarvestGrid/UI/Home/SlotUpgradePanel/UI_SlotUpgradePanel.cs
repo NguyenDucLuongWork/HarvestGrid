@@ -120,6 +120,16 @@ public class UI_SlotUpgradePanel : BindedPanel
     {
         if (root == null || so == null || so.slotUpgrade == null) return;
 
+        var title = root.Q<Label>("val-title");
+        if (title != null)
+        {
+            bool isMax = so.slotUpgrade.IsMaxLevel;
+            bool isNewPlot = !isMax && so.slotUpgrade.slotLevel <= 0;
+            title.EnableInClassList("icon--sparkles", isMax);
+            title.EnableInClassList("icon--seedling", isNewPlot);
+            title.EnableInClassList("icon--arrow-up", !isMax && !isNewPlot);
+        }
+
         bool canProceed = so.slotUpgrade.CanUpgrade;
         var yes = root.Q<Button>("btn-yes");
         if (yes != null) yes.SetEnabled(canProceed);

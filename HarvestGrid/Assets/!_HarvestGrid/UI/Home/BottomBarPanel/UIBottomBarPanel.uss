@@ -50,9 +50,8 @@
 }
 
 .nav-icon {
-    font-size: 80px;
-    color: #ffffff;
-    -unity-text-align: middle-center;
+    width: 88px;
+    height: 88px;
     margin-bottom: 6px;
 }
 

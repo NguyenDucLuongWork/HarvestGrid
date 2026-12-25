@@ -46,13 +46,13 @@
 }
 
 .ic-text {
-    font-size: 44px;
-    -unity-text-align: middle-center;
+    width: 52px;
+    height: 52px;
 }
 
 .ic-user-text {
-    font-size: 36px;
-    -unity-text-align: middle-center;
+    width: 46px;
+    height: 46px;
 }
 
 .chip-text {

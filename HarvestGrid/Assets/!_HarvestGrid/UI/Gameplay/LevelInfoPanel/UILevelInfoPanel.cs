@@ -1,3 +1,4 @@
+using System.Collections;
 using LgTyLib.Modules.AutoBindedPanel;
 using LgTyLib.Modules.DataPersistence;
 using UnityEngine;
@@ -29,18 +30,20 @@ public class UILevelInfoPanel : BindedPanel
     private static UILevelInfoPanel activePanel;
     private VisualElement winResultOverlay;
     private VisualElement loseResultOverlay;
+    private VisualElement helpSortAdOverlay;
+    private Label adCountdownLabel;
+    private Button helpSortExitButton;
     private Label winResultTime;
     private Label winResultReward;
-    private VisualElement adSimulationOverlay;
-    private Label adCountdownLabel;
-    private Button adExitButton;
+    private Button helpButton;
     private PanelRenderer panelRenderer;
     private int originalSortingOrder;
     private bool hasOriginalSortingOrder;
-    private float adCountdownRemaining;
-    private bool adSimulationActive;
+    private bool rewardedAdShowing;
     private bool wasPausedBeforeAd;
+    private Coroutine placeholderAdCoroutine;
     private const int ModalSortingOrder = 500;
+    private const float PlaceholderAdDurationSeconds = 5f;
 
     protected override void OnBound()
     {
@@ -67,10 +70,10 @@ public class UILevelInfoPanel : BindedPanel
         quickMenuOverlay = root.Q<VisualElement>("quick-menu-overlay");
         winResultOverlay = root.Q<VisualElement>("win-result-overlay");
         loseResultOverlay = root.Q<VisualElement>("lose-result-overlay");
-        adSimulationOverlay = root.Q<VisualElement>("help-sort-ad-overlay");
+        helpSortAdOverlay = root.Q<VisualElement>("help-sort-ad-overlay");
         adCountdownLabel = root.Q<Label>("ad-countdown");
-        adExitButton = root.Q<Button>("btn-HelpSortExit");
-        adExitButton?.AddToClassList("hidden");
+        helpSortExitButton = root.Q<Button>("btn-HelpSortExit");
+        helpButton = root.Q<Button>("btn-Help");
         winResultTime = root.Q<Label>("win-result-time");
         winResultReward = root.Q<Label>("win-result-reward");
         activePanel = this;
@@ -104,6 +107,7 @@ public class UILevelInfoPanel : BindedPanel
 
     protected override void OnDestroy()
     {
+        StopPlaceholderAdCoroutine();
         if (activePanel == this)
             activePanel = null;
         base.OnDestroy();
@@ -119,13 +123,17 @@ public class UILevelInfoPanel : BindedPanel
 
     private void ResetResultPanels()
     {
+        StopPlaceholderAdCoroutine();
+        rewardedAdShowing = false;
+        helpButton?.SetEnabled(true);
         winResultOverlay?.AddToClassList("hidden");
         loseResultOverlay?.AddToClassList("hidden");
         quickMenuOverlay?.AddToClassList("hidden");
-        adSimulationOverlay?.AddToClassList("hidden");
-        adSimulationActive = false;
+        helpSortAdOverlay?.AddToClassList("hidden");
+        helpSortExitButton?.AddToClassList("hidden");
         SetModalPriority(false);
     }
+
     public static void ShowWin(string formattedTime, int reward, bool rewardGranted)
     {
         UILevelInfoPanel panel = activePanel;
@@ -176,16 +184,17 @@ public class UILevelInfoPanel : BindedPanel
         if (TimeManager.HasInstance)
             TimeManager.Instance.Pause();
     }
+
     private void ReturnHomeFromResult()
     {
         ResetResultPanels();
         if (GameManager.HasInstance)
             GameManager.Instance.LoadHomePage();
     }
+
     private void Update()
     {
         SyncFromGameplayScene();
-        TickHelpSortAd();
     }
 
     private void SyncFromGameplayScene()
@@ -239,52 +248,126 @@ public class UILevelInfoPanel : BindedPanel
     [UIAction("Help")]
     public void OnHelpClicked()
     {
-        if (adSimulationActive || (GameplayPageController.HasInstance && GameplayPageController.Instance.IsGameOver))
+        if (rewardedAdShowing || (GameplayPageController.HasInstance && GameplayPageController.Instance.IsGameOver))
             return;
 
         wasPausedBeforeAd = TimeManager.HasInstance && TimeManager.Instance.IsPaused;
         if (TimeManager.HasInstance)
             TimeManager.Instance.Pause();
 
-        adCountdownRemaining = 5f;
-        adSimulationActive = true;
-        if (adCountdownLabel != null)
-            adCountdownLabel.text = "Your short break ends in 5 seconds";
-        adExitButton?.AddToClassList("hidden");
-        adSimulationOverlay?.RemoveFromClassList("hidden");
-        SetModalPriority(true);
-    }
+        rewardedAdShowing = true;
 
-    private void TickHelpSortAd()
-    {
-        if (!adSimulationActive)
-            return;
-
-        adCountdownRemaining -= Time.unscaledDeltaTime;
-        if (adCountdownRemaining > 0f)
+        if (!GoogleAdsManager.HasInstance)
         {
-            if (adCountdownLabel != null)
-                adCountdownLabel.text = $"Your short break ends in {Mathf.CeilToInt(adCountdownRemaining)} seconds";
+            Debug.LogWarning("[UILevelInfoPanel] GoogleAdsManager is missing. Showing 5s placeholder ad.", this);
+            ShowPlaceholderAd();
             return;
         }
 
-        adCountdownRemaining = 0f;
+        if (GoogleAdsManager.Instance.ShowRewardedAd(OnHelpRewardEarned, OnHelpAdClosed, OnHelpAdFailed))
+            return;
+
+        Debug.Log("[UILevelInfoPanel] Rewarded ad unavailable. Showing 5s placeholder ad.", this);
+        ShowPlaceholderAd();
+    }
+
+    private void OnHelpAdFailed()
+    {
+        if (this == null)
+            return;
+
+        Debug.LogWarning("[UILevelInfoPanel] Rewarded ad failed to display. Showing 5s placeholder ad.", this);
+        ShowPlaceholderAd();
+    }
+
+    private void ShowPlaceholderAd()
+    {
+        if (helpSortAdOverlay == null || !isActiveAndEnabled)
+        {
+            OnHelpAdClosed();
+            OnHelpRewardEarned();
+            return;
+        }
+
+        StopPlaceholderAdCoroutine();
+        SetModalPriority(true);
+        helpSortAdOverlay.RemoveFromClassList("hidden");
+        helpSortExitButton?.AddToClassList("hidden");
+        if (helpButton != null)
+            helpButton.SetEnabled(false);
+
+        placeholderAdCoroutine = StartCoroutine(RunPlaceholderAdCountdown());
+    }
+
+    private IEnumerator RunPlaceholderAdCountdown()
+    {
+        float remaining = PlaceholderAdDurationSeconds;
+        int lastDisplayed = -1;
+
+        while (remaining > 0f)
+        {
+            int secondsLeft = Mathf.CeilToInt(remaining);
+            if (secondsLeft != lastDisplayed && adCountdownLabel != null)
+            {
+                lastDisplayed = secondsLeft;
+                adCountdownLabel.text = secondsLeft == 1
+                    ? "Your short break ends in 1 second"
+                    : $"Your short break ends in {secondsLeft} seconds";
+            }
+
+            remaining -= Time.unscaledDeltaTime;
+            yield return null;
+        }
+
         if (adCountdownLabel != null)
-            adCountdownLabel.text = "Your inventory is ready to sort.";
-        adExitButton?.RemoveFromClassList("hidden");
+            adCountdownLabel.text = "Ready to continue!";
+
+        helpSortExitButton?.RemoveFromClassList("hidden");
+        placeholderAdCoroutine = null;
     }
 
     [UIAction("HelpSortExit")]
-    public void OnHelpSortAdExitClicked()
+    public void OnHelpSortExitClicked()
     {
-        if (!adSimulationActive || adCountdownRemaining > 0f)
+        StopPlaceholderAdCoroutine();
+        helpSortAdOverlay?.AddToClassList("hidden");
+        helpSortExitButton?.AddToClassList("hidden");
+
+        if (helpButton != null)
+            helpButton.SetEnabled(true);
+
+        if (quickMenuOverlay == null || quickMenuOverlay.ClassListContains("hidden"))
+            SetModalPriority(false);
+
+        bool canReward = !GameplayPageController.HasInstance || !GameplayPageController.Instance.IsGameOver;
+        OnHelpAdClosed();
+        if (canReward)
+            OnHelpRewardEarned();
+    }
+
+    private void StopPlaceholderAdCoroutine()
+    {
+        if (placeholderAdCoroutine != null)
+        {
+            StopCoroutine(placeholderAdCoroutine);
+            placeholderAdCoroutine = null;
+        }
+    }
+
+    private void OnHelpRewardEarned()
+    {
+        if (this != null && InventorySortUIMono.HasInstance)
+            InventorySortUIMono.Instance.SortAllItems();
+    }
+
+    private void OnHelpAdClosed()
+    {
+        if (this == null)
             return;
 
-        adSimulationActive = false;
-        adSimulationOverlay?.AddToClassList("hidden");
-        if (InventorySortUIMono.HasInstance)
-            InventorySortUIMono.Instance.SortAllItems();
-        SetModalPriority(false);
+        rewardedAdShowing = false;
+        if (helpButton != null)
+            helpButton.SetEnabled(true);
 
         bool canResume = !GameplayPageController.HasInstance || !GameplayPageController.Instance.IsGameOver;
         if (!wasPausedBeforeAd && TimeManager.HasInstance && canResume)
@@ -322,8 +405,7 @@ public class UILevelInfoPanel : BindedPanel
     public void OnCloseMenuClicked()
     {
         quickMenuOverlay?.AddToClassList("hidden");
-        if (!adSimulationActive)
-            SetModalPriority(false);
+        SetModalPriority(false);
     }
 
     [UIAction("Home")]

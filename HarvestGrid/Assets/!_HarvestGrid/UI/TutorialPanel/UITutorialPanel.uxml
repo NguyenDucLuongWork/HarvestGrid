@@ -5,7 +5,7 @@
 
         <ui:VisualElement name="page-1" class="tutorial-page" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-1" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-1" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="1. Click on farm slot to unlock or upgrade." class="tip-body"/>
                 <ui:Button name="btn-next-1" text="Next" class="btn-next"/>
@@ -14,7 +14,7 @@
 
         <ui:VisualElement name="page-2" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-2" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-2" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="2. Open the Levels tab to browse the available levels." class="tip-body"/>
                 <ui:Button name="btn-next-2" text="Next" class="btn-next"/>
@@ -23,7 +23,7 @@
 
         <ui:VisualElement name="page-3" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-3" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-3" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="3. Read the level crop requirements, then press Play to start." class="tip-body"/>
                 <ui:Button name="btn-next-3" text="Next" class="btn-next"/>
@@ -32,7 +32,7 @@
 
         <ui:VisualElement name="page-4" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-4" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-4" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="4. Watch the countdown and finish every requirement before time runs out." class="tip-body"/>
                 <ui:Button name="btn-next-4" text="Next" class="btn-next"/>
@@ -41,7 +41,7 @@
 
         <ui:VisualElement name="page-5" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-5" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-5" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="5. Click on the bag icon to open the bag and shop." class="tip-body"/>
                 <ui:Button name="btn-next-5" text="Next" class="btn-next"/>
@@ -50,7 +50,7 @@
 
         <ui:VisualElement name="page-6" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-6" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-6" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="6. Each level has a storing space that you can use." class="tip-body"/>
                 <ui:Button name="btn-next-6" text="Next" class="btn-next"/>
@@ -59,7 +59,7 @@
 
         <ui:VisualElement name="page-7" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-7" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-7" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label name="tutorial-step-7-body" text="7. Click the info button to see item details." class="tip-body"/>
                 <ui:Button name="btn-next-7" text="Next" class="btn-next"/>
@@ -68,7 +68,7 @@
 
         <ui:VisualElement name="page-8" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-8" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-8" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="8. Reroll if there is no suitable item. Be careful with the reroll price!" class="tip-body"/>
                 <ui:Button name="btn-next-8" text="Next" class="btn-next"/>
@@ -77,7 +77,7 @@
 
         <ui:VisualElement name="page-9" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-9" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-9" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="9. Click here to buy." class="tip-body"/>
                 <ui:Button name="btn-next-9" text="Next" class="btn-next"/>
@@ -86,7 +86,7 @@
 
         <ui:VisualElement name="page-10" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-10" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-10" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="10. After buying, the item goes to the temporary holder. Drag and drop it to the storing space to use it." class="tip-body"/>
                 <ui:Button name="btn-next-10" text="Next" class="btn-next"/>
@@ -95,7 +95,7 @@
 
         <ui:VisualElement name="page-11" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-11" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-11" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="11. Close the bag and watch your item at work." class="tip-body"/>
                 <ui:Button name="btn-next-11" text="Next" class="btn-next"/>
@@ -104,7 +104,7 @@
 
         <ui:VisualElement name="page-12" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-12" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-12" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="12. Open the bag again to adjust your item." class="tip-body"/>
                 <ui:Button name="btn-next-12" text="Next" class="btn-next"/>
@@ -113,7 +113,7 @@
 
         <ui:VisualElement name="page-13" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-13" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-13" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="13. Adjust or rotate your item if you like." class="tip-body"/>
                 <ui:Button name="btn-next-13" text="Next" class="btn-next"/>
@@ -122,7 +122,7 @@
 
         <ui:VisualElement name="page-14" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-14" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-14" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="14. Drag the item to the temporary holder when you are done." class="tip-body"/>
                 <ui:Button name="btn-next-14" text="Done" class="btn-next"/>
@@ -131,7 +131,7 @@
 
         <ui:VisualElement name="page-15" class="tutorial-page hidden" picking-mode="Ignore">
             <ui:VisualElement class="tutorial-card" picking-mode="Position">
-                <ui:Button name="btn-close-15" text="✕" class="btn-close"/>
+                <ui:Button name="btn-close-15" text="X" class="btn-close"/>
                 <ui:Label text="Tips:" class="tip-header"/>
                 <ui:Label text="15. Reroll to sell your item and finish the tutorial." class="tip-body"/>
                 <ui:Button name="btn-next-15" text="Done" class="btn-next"/>

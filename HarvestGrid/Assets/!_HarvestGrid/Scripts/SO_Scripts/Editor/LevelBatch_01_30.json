@@ -1,0 +1,2180 @@
+{
+  "version": 1,
+  "itemBalances": [
+    {
+      "assetName": "Fertilizer",
+      "itemId": "Fertilizer",
+      "itemName": "Fertilizer",
+      "price": 4,
+      "uses": [
+        {
+          "type": "provider",
+          "resource": "Growth",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "assetName": "GrowthBuff",
+      "itemId": "GrowthBuff",
+      "itemName": "Growth Booster",
+      "price": 3,
+      "uses": [
+        {
+          "type": "provider",
+          "resource": "Growth",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "assetName": "Lantern",
+      "itemId": "LightBuff",
+      "itemName": "Lantern",
+      "price": 2,
+      "uses": [
+        {
+          "type": "provider",
+          "resource": "Light",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "assetName": "MegaBuff",
+      "itemId": "MegaBuff",
+      "itemName": "All-Purpose Tonic",
+      "price": 6,
+      "uses": [
+        {
+          "type": "provider",
+          "resource": "Growth",
+          "amount": 3
+        },
+        {
+          "type": "provider",
+          "resource": "Water",
+          "amount": 3
+        },
+        {
+          "type": "provider",
+          "resource": "Light",
+          "amount": 3
+        },
+        {
+          "type": "provider",
+          "resource": "Nutrients",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "assetName": "LongScythe",
+      "itemId": "LongScythe",
+      "itemName": "Long Scythe",
+      "price": 8,
+      "uses": [
+        {
+          "type": "harvest",
+          "effective": 2.4
+        }
+      ]
+    },
+    {
+      "assetName": "Scythe",
+      "itemId": "Scythe",
+      "itemName": "Scythe",
+      "price": 5,
+      "uses": [
+        {
+          "type": "harvest",
+          "effective": 1.0
+        }
+      ]
+    },
+    {
+      "assetName": "Seed_Bean",
+      "itemId": "Seed_Bean",
+      "itemName": "Bean Seed",
+      "price": 2,
+      "uses": []
+    },
+    {
+      "assetName": "Seed_Cucumber",
+      "itemId": "CucumberSeed",
+      "itemName": "Cucumber Seed",
+      "price": 2,
+      "uses": []
+    },
+    {
+      "assetName": "Seed_Tomtato",
+      "itemId": "Seed_Tomtato",
+      "itemName": "Tomato Seed",
+      "price": 2,
+      "uses": []
+    },
+    {
+      "assetName": "Seed_Wheat",
+      "itemId": "Seed_Wheat",
+      "itemName": "Wheat Seed",
+      "price": 3,
+      "uses": []
+    },
+    {
+      "assetName": "WaterCan",
+      "itemId": "WaterCan",
+      "itemName": "Watering Can",
+      "price": 3,
+      "uses": [
+        {
+          "type": "provider",
+          "resource": "Water",
+          "amount": 4
+        }
+      ]
+    }
+  ],
+  "plantBalances": [
+    {
+      "plantId": "Bean",
+      "averageCropCount": 3,
+      "stages": [
+        {
+          "resources": [
+            {
+              "resource": "Growth",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Growth",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Nutrients",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Light",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "plantId": "Cucumber",
+      "averageCropCount": 4,
+      "stages": [
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Light",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Nutrients",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Growth",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "plantId": "tomato",
+      "averageCropCount": 5,
+      "stages": [
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Growth",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Light",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Nutrients",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "plantId": "Wheat",
+      "averageCropCount": 6,
+      "stages": [
+        {
+          "resources": [
+            {
+              "resource": "Nutrients",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Light",
+              "amount": 6
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Growth",
+              "amount": 6
+            }
+          ]
+        },
+        {
+          "resources": [
+            {
+              "resource": "Water",
+              "amount": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "levelId": 1,
+      "timeBudget": 90,
+      "startingMoney": 42,
+      "coinReward": 12,
+      "farmSlots": 9,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "OpenGrid",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 2,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 2,
+      "timeBudget": 100,
+      "startingMoney": 44,
+      "coinReward": 14,
+      "farmSlots": 9,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "OpenGrid",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 3,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 3,
+      "timeBudget": 110,
+      "startingMoney": 46,
+      "coinReward": 16,
+      "farmSlots": 9,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "OpenGrid",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 4,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 4,
+      "timeBudget": 120,
+      "startingMoney": 48,
+      "coinReward": 18,
+      "farmSlots": 9,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "OpenGrid",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 5,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 5,
+      "timeBudget": 130,
+      "startingMoney": 50,
+      "coinReward": 20,
+      "farmSlots": 9,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "OpenGrid",
+      "requiredCrops": [
+        {
+          "cropId": "Wheat",
+          "amount": 6,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 6,
+      "timeBudget": 140,
+      "startingMoney": 52,
+      "coinReward": 22,
+      "farmSlots": 8,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "CornersCut",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 4,
+          "stars": 2
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 3,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 7,
+      "timeBudget": 150,
+      "startingMoney": 54,
+      "coinReward": 24,
+      "farmSlots": 8,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "CornersCut",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 4,
+          "stars": 2
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 4,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 8,
+      "timeBudget": 160,
+      "startingMoney": 56,
+      "coinReward": 26,
+      "farmSlots": 8,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "CornersCut",
+      "requiredCrops": [
+        {
+          "cropId": "Wheat",
+          "amount": 5,
+          "stars": 2
+        },
+        {
+          "cropId": "Bean",
+          "amount": 4,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 9,
+      "timeBudget": 170,
+      "startingMoney": 58,
+      "coinReward": 28,
+      "farmSlots": 8,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "CornersCut",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 6,
+          "stars": 2
+        },
+        {
+          "cropId": "tomato",
+          "amount": 4,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 10,
+      "timeBudget": 180,
+      "startingMoney": 60,
+      "coinReward": 30,
+      "farmSlots": 8,
+      "storingWidth": 4,
+      "storingHeight": 4,
+      "obstaclePattern": "CornersCut",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 6,
+          "stars": 2
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 5,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 11,
+      "timeBudget": 190,
+      "startingMoney": 62,
+      "coinReward": 32,
+      "farmSlots": 7,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "CenterIsland",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 6,
+          "stars": 2
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 6,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 12,
+      "timeBudget": 200,
+      "startingMoney": 64,
+      "coinReward": 34,
+      "farmSlots": 7,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "CenterIsland",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 7,
+          "stars": 2
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 6,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 13,
+      "timeBudget": 210,
+      "startingMoney": 66,
+      "coinReward": 36,
+      "farmSlots": 7,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "CenterIsland",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 7,
+          "stars": 2
+        },
+        {
+          "cropId": "tomato",
+          "amount": 7,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 14,
+      "timeBudget": 220,
+      "startingMoney": 68,
+      "coinReward": 38,
+      "farmSlots": 7,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "CenterIsland",
+      "requiredCrops": [
+        {
+          "cropId": "Wheat",
+          "amount": 8,
+          "stars": 2
+        },
+        {
+          "cropId": "Bean",
+          "amount": 7,
+          "stars": 2
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 15,
+      "timeBudget": 230,
+      "startingMoney": 70,
+      "coinReward": 40,
+      "farmSlots": 7,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "CenterIsland",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 8,
+          "stars": 2
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 8,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 16,
+      "timeBudget": 240,
+      "startingMoney": 72,
+      "coinReward": 42,
+      "farmSlots": 6,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "BorderFrame",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 6,
+          "stars": 3
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 6,
+          "stars": 3
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 6,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 17,
+      "timeBudget": 250,
+      "startingMoney": 74,
+      "coinReward": 44,
+      "farmSlots": 6,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "BorderFrame",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 7,
+          "stars": 3
+        },
+        {
+          "cropId": "Bean",
+          "amount": 7,
+          "stars": 3
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 6,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 18,
+      "timeBudget": 260,
+      "startingMoney": 76,
+      "coinReward": 46,
+      "farmSlots": 6,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "BorderFrame",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 7,
+          "stars": 3
+        },
+        {
+          "cropId": "tomato",
+          "amount": 7,
+          "stars": 3
+        },
+        {
+          "cropId": "Bean",
+          "amount": 7,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 19,
+      "timeBudget": 270,
+      "startingMoney": 78,
+      "coinReward": 48,
+      "farmSlots": 6,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "BorderFrame",
+      "requiredCrops": [
+        {
+          "cropId": "Wheat",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 7,
+          "stars": 3
+        },
+        {
+          "cropId": "tomato",
+          "amount": 7,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 20,
+      "timeBudget": 280,
+      "startingMoney": 80,
+      "coinReward": 50,
+      "farmSlots": 6,
+      "storingWidth": 4,
+      "storingHeight": 3,
+      "obstaclePattern": "BorderFrame",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 7,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "levelId": 21,
+      "timeBudget": 290,
+      "startingMoney": 82,
+      "coinReward": 52,
+      "farmSlots": 5,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 8,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 22,
+      "timeBudget": 300,
+      "startingMoney": 84,
+      "coinReward": 54,
+      "farmSlots": 5,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 8,
+          "stars": 3
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 9,
+          "stars": 3
+        },
+        {
+          "cropId": "tomato",
+          "amount": 9,
+          "stars": 3
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 23,
+      "timeBudget": 310,
+      "startingMoney": 86,
+      "coinReward": 56,
+      "farmSlots": 5,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "Wheat",
+          "amount": 9,
+          "stars": 3
+        },
+        {
+          "cropId": "Bean",
+          "amount": 9,
+          "stars": 3
+        },
+        {
+          "cropId": "tomato",
+          "amount": 9,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 24,
+      "timeBudget": 320,
+      "startingMoney": 88,
+      "coinReward": 58,
+      "farmSlots": 5,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 9,
+          "stars": 4
+        },
+        {
+          "cropId": "Bean",
+          "amount": 9,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 25,
+      "timeBudget": 330,
+      "startingMoney": 90,
+      "coinReward": 60,
+      "farmSlots": 5,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 10,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 26,
+      "timeBudget": 340,
+      "startingMoney": 92,
+      "coinReward": 62,
+      "farmSlots": 4,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "Bean",
+          "amount": 10,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 27,
+      "timeBudget": 355,
+      "startingMoney": 94,
+      "coinReward": 64,
+      "farmSlots": 4,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "Bean",
+          "amount": 11,
+          "stars": 4
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 10,
+          "stars": 4
+        },
+        {
+          "cropId": "tomato",
+          "amount": 11,
+          "stars": 4
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 10,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 28,
+      "timeBudget": 370,
+      "startingMoney": 96,
+      "coinReward": 66,
+      "farmSlots": 4,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "Cucumber",
+          "amount": 11,
+          "stars": 4
+        },
+        {
+          "cropId": "tomato",
+          "amount": 11,
+          "stars": 4
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 11,
+          "stars": 4
+        },
+        {
+          "cropId": "Bean",
+          "amount": 11,
+          "stars": 4
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 29,
+      "timeBudget": 385,
+      "startingMoney": 98,
+      "coinReward": 68,
+      "farmSlots": 4,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 12,
+          "stars": 5
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 12,
+          "stars": 5
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 11,
+          "stars": 5
+        },
+        {
+          "cropId": "Bean",
+          "amount": 11,
+          "stars": 5
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    },
+    {
+      "levelId": 30,
+      "timeBudget": 400,
+      "startingMoney": 100,
+      "coinReward": 70,
+      "farmSlots": 4,
+      "storingWidth": 3,
+      "storingHeight": 3,
+      "obstaclePattern": "Checkerboard",
+      "requiredCrops": [
+        {
+          "cropId": "tomato",
+          "amount": 12,
+          "stars": 5
+        },
+        {
+          "cropId": "Cucumber",
+          "amount": 12,
+          "stars": 5
+        },
+        {
+          "cropId": "Wheat",
+          "amount": 12,
+          "stars": 5
+        },
+        {
+          "cropId": "Bean",
+          "amount": 12,
+          "stars": 5
+        }
+      ],
+      "itemPool": [
+        {
+          "itemId": "Seed_Tomtato",
+          "chance": 1.0
+        },
+        {
+          "itemId": "CucumberSeed",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Wheat",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Seed_Bean",
+          "chance": 1.0
+        },
+        {
+          "itemId": "WaterCan",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Fertilizer",
+          "chance": 1.0
+        },
+        {
+          "itemId": "GrowthBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Lantern",
+          "chance": 1.0
+        },
+        {
+          "itemId": "MegaBuff",
+          "chance": 1.0
+        },
+        {
+          "itemId": "Scythe",
+          "chance": 1.0
+        },
+        {
+          "itemId": "LongScythe",
+          "chance": 0.8
+        }
+      ]
+    }
+  ]
+}

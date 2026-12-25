@@ -19,8 +19,8 @@ MonoBehaviour:
   footprintHeight: 2
   footprintGrid: 01010101y
   item:
-    id: Seed_Tomtato
-    name: Tomato Seed
+    id: Seed_Wheat
+    name: Wheat Seed
     icon: {fileID: -8061401383380266120, guid: 96a95b568f8900c4790a1a429d109573, type: 3}
     rarity: 0
     uses:
@@ -103,6 +103,7 @@ MonoBehaviour:
             - key: 0
               value: 11
           crop:
+            id: 
             cropID: Wheat
             name: Wheat
             icon: {fileID: -2982861900750775558, guid: 521116c90e5dc144db011dbdc15184cf, type: 3}

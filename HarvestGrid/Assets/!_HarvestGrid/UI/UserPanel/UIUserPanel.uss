@@ -57,8 +57,16 @@
 }
 
 .avatar-emoji {
-    font-size: 96px;
+    width: 112px;
+    height: 112px;
+}
+
+.user-name {
+    font-size: 52px;
+    color: #3b2410;
+    -unity-font-style: bold;
     -unity-text-align: middle-center;
+    margin-top: 6px;
 }
 
 /* Stats Container Card */
@@ -164,4 +172,15 @@
 
 .btn:active {
     translate: 0 4px;
+}
+
+/* Icon sizes (images from UI/Icons) */
+.ph-title.icon-text {
+    background-size: 80px 80px;
+    padding-left: 96px;
+}
+
+.stat-title.icon-text {
+    background-size: 44px 44px;
+    padding-left: 56px;
 }

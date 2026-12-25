@@ -140,8 +140,8 @@
 }
 
 .side-icon-fallback {
-    font-size: 62px;
-    -unity-text-align: middle-center;
+    width: 72px;
+    height: 72px;
 }
 
 /* Top-Right Quick Menu Button */
@@ -463,3 +463,8 @@
 }
 .help-sort-exit:hover { background-color: #5f9833; }
 .help-sort-exit:active { translate: 0 3px; }
+
+.qm-btn.icon-text {
+    background-position-x: left 28px;
+    background-size: 60px 60px;
+}
